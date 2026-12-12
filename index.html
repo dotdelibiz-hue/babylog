@@ -263,18 +263,19 @@ function renderPad(){
     return `<button data-t="${t}"><span class="ic t-${t}">${d.ic}</span><span class="nm">${d.nm}</span><span class="ago">${ago}</span></button>`;
   }).join('');
 }
-function ago(ms){const m=Math.floor(ms/60000);if(m<1)return 'たった今';const h=Math.floor(m/60);return (h?h+'時間':'')+(m%60||!h?(m%60)+'分':'')+'前'}
+function ago(ms){const m=Math.floor(ms/60000);if(m<1)return '0分前';const h=Math.floor(m/60);return (h?h+'時間':'')+(m%60||!h?(m%60)+'分':'')+'前'}
 function renderDay(){
   const now=Date.now(),today=dayKey(now), d=new Date(view+'T00:00');
   $('dayLabel').textContent=(d.getMonth()+1)+'/'+d.getDate()+'('+'日月火水木金土'[d.getDay()]+')';
   $('next').disabled=view>=today;
-  const rows=[], sum={}, hours=Array.from({length:24},()=>[]);
+  const rows=[], sum={}, hours=Array.from({length:24},()=>[]), prevOf={};
   for(const r of live().sort((a,b)=>a.ts-b.ts)){
+    const prev=prevOf[r.t]; prevOf[r.t]=r;
     if(dayKey(r.ts)!==view)continue;
     const d=T[r.t], h=new Date(r.ts).getHours();
     const s=sum[r.t]||(sum[r.t]={n:0,ml:0,min:0}); s.n++; s.ml+=r.ml||0; s.min+=r.min||0;
     hours[h].push(r.t);
-    const a=now-r.ts<864e5&&r.ts<=now?`<span class="gap">${ago(now-r.ts)}</span>`:'';
+    const a=prev?`<span class="gap">${ago(r.ts-prev.ts)}</span>`:'';
     rows.push(`<button class="row${r.id===newId?' new':''}" data-id="${r.id}" data-h="${h}"><span class="tm">${hm(r.ts)}${a}</span><span class="ic t-${r.t}">${d.ic}</span><span class="nm">${d.nm}</span><span class="ml">${d.ml&&r.ml?r.ml+'ml':d.mins&&r.min?r.min+'分':''}</span></button>`);
   }
   $('list').innerHTML=rows.reverse().join('');
@@ -453,7 +454,7 @@ $('shSend').onclick=async()=>{
 $('shStop').onclick=()=>{disconnect();fam=null;lsDel(SK+'code');lsDel(SK+'since');lsDel(SK+'latest');recs.forEach(r=>delete r.s);save();renderShare()};
 
 load();render();if(tm)openTimer();else openRec();
-setInterval(()=>{renderPad();if(!$('modal').classList.contains('open'))renderDay()},30000);
+setInterval(renderPad,30000);
 setInterval(()=>{if(fam&&!document.hidden){connect();if(recs.some(dirty))schedulePublish()}},10000);
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}
