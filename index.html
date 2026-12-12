@@ -204,7 +204,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
   <div class="veil" id="shVeil"></div>
   <div class="sheet" role="dialog" aria-modal="true">
     <button class="big" id="shSend">家族を招待</button>
-    <button class="del imp" id="shImport">コピーした記録を取り込む</button>
+    <button class="del imp" id="shImport">コピーしたリンクを読み込む</button>
     <div class="onv">
       <div class="st" id="shSt"></div>
       <button class="del" id="shStop">共有をやめる</button>
@@ -474,8 +474,10 @@ function importAdd(q){const C={m:'milk',b:'breast',e:'ebm',u:'pump',p:'pee',o:'p
   toast(n?n+'件の記録を取り込みました':'取り込み済みです',1);return n}
 {const q=new URLSearchParams(location.search).get('add');if(q){importAdd(q);try{history.replaceState(null,'',location.pathname)}catch(e){}}}
 $('shImport').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){}
-  const m=(t||'').match(/[?&]add=([0-9A-Za-z._]+)/);$('share').classList.remove('open');
-  if(!m||importAdd(m[1])<0)toast('コピーした取り込みリンクが見つかりません',1)};
+  t=t||'';const k=t.match(/[?&]k=([0-9A-Za-z]+)/),m=t.match(/[?&]add=([0-9A-Za-z._]+)/);$('share').classList.remove('open');
+  if(k&&normCode(k[1]).length===12){const c=normCode(k[1]);if(fam&&fam.code===c){toast('すでに共有しています',1);return}
+    await startFam(c);$('share').classList.remove('open');toast('家族の記録と共有しました',1);return}
+  if(!m||importAdd(m[1])<0)toast('コピーしたリンクが見つかりません',1)};
 {const k=normCode(new URLSearchParams(location.search).get('k')),c=lsGet(SK+'code',null);
   if(k.length===12&&k!==c)startFam(k).then(()=>{$('rec').classList.remove('open');toast('家族の記録と共有しました',1)});
   else if(c)setFam(c).then(()=>{connect();status()})}
