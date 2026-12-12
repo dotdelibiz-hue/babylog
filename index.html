@@ -72,11 +72,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .row{display:grid;grid-template-columns:auto 44px 1fr auto;align-items:center;gap:10px;width:100%;text-align:left;
   padding:11px 16px 11px 10px;border-bottom:1px solid var(--line);min-height:64px}
 .row:active{background:var(--bg)}
-.row .tm{min-width:96px;font-size:24px;font-weight:300;text-align:right;font-variant-numeric:tabular-nums;line-height:1.1}
+.row .tm{min-width:84px;font-size:24px;font-weight:300;text-align:right;font-variant-numeric:tabular-nums;line-height:1.1}
 .row .gap{display:block;font-size:12px;font-weight:400;color:var(--accent);margin-top:3px;white-space:nowrap}
 .row .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:23px;line-height:1}
 .row .nm{font-size:19px;white-space:nowrap}
-.row .ml{font-size:18px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:42vw;color:var(--accent);font-variant-numeric:tabular-nums}
+.row .est{display:block;font-size:12px;color:var(--sub)}
+.row .ml{font-size:16px;line-height:1.25;text-align:right;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;min-width:0;word-break:break-all;color:var(--accent);font-variant-numeric:tabular-nums}
 .new{animation:pop .6s ease-out}
 @keyframes pop{from{background:hsl(353 60% 68%/.25)}to{background:transparent}}
 .t-milk{background:hsl(38 90% 55%/.2)} .t-breast{background:hsl(345 80% 62%/.2)} .t-ebm{background:hsl(320 60% 70%/.24)} .t-pump{background:hsl(265 70% 62%/.2)}
@@ -383,10 +384,15 @@ function ageParts(ts){const b=birthTs();if(b===null||ts<b)return null;const B=ne
   const an=new Date(B.getFullYear(),B.getMonth()+m,B.getDate());const d=Math.round((new Date(D.getFullYear(),D.getMonth(),D.getDate())-an)/864e5);return {m,d}}
 function ageM(ts){const a=ageParts(ts);return a?a.m:null}
 function ageText(ts){const a=ageParts(ts);if(!a)return '';return a.m<12?'生後'+a.m+'か月'+a.d+'日':Math.floor(a.m/12)+'歳'+(a.m%12)+'か月'}
-function valText(r){const d=T[r.t];if(!d)return '';if(d.ml)return r.ml?r.ml+'ml':'';if(d.mins)return bmText(r);
+function valText(r){const d=T[r.t];if(!d)return '';if(d.ml)return r.ml?r.ml+'ml':'';if(d.mins){const e=bmMl(r);return bmText(r)+(e?'<small class="est">約'+e+'ml</small>':'')}
   if(d.temp)return Number.isFinite(r.v)?r.v.toFixed(1)+'℃':'';
   if(d.grow)return [Number.isFinite(r.hcm)?r.hcm+'cm':'',Number.isFinite(r.wkg)?r.wkg+'kg':''].filter(Boolean).join(' ');
   if(d.note)return r.note?esc(r.note):'';return ''}
+/* 母乳の推定量：月齢ごとの1分あたりの目安(ml)×授乳分数。
+   Kent ら(2006/2013, 西オーストラリア大)の1〜6か月児の測定値（1回平均約76〜100ml・3〜6か月は1回約23分）から割り出した目安。個人差がとても大きい */
+const BM_RATE=[2.0,3.0,3.5,4.0];
+function bmRate(ts){const m=ageM(ts);return BM_RATE[Math.min(m===null?1:m,BM_RATE.length-1)]}
+function bmMl(r){const mins=(r.rm||0)+(r.lm||0)||r.min||0;return mins?Math.round(mins*bmRate(r.ts)/5)*5:0}
 function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function dayKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
 function p2(n){return String(n).padStart(2,'0')}
@@ -420,14 +426,14 @@ function renderDay(){
   for(const r of live().sort((a,b)=>a.ts-b.ts)){
     if(dayKey(r.ts)!==view)continue;
     const d=T[r.t], h=new Date(r.ts).getHours();
-    const s=sum[r.t]||(sum[r.t]={n:0,ml:0,min:0,rm:0,lm:0,mx:0}); s.n++; s.ml+=r.ml||0; s.min+=r.min||0; s.rm+=r.rm||0; s.lm+=r.lm||0; if(r.v>s.mx)s.mx=r.v;
+    const s=sum[r.t]||(sum[r.t]={n:0,ml:0,min:0,rm:0,lm:0,mx:0}); s.n++; s.ml+=r.ml||0; s.min+=r.min||0; s.rm+=r.rm||0; s.lm+=r.lm||0; if(r.v>s.mx)s.mx=r.v; if(r.t==='breast')s.est=(s.est||0)+bmMl(r);
     hours[h].push(r.t);
     const a=lastOfT[r.t]===r?`<span class="gap">${ago(now-r.ts)}</span>`:'';
     rows.push(`<button class="row${r.id===newId?' new':''}" data-id="${r.id}" data-h="${h}"><span class="tm">${hm(r.ts)}${a}</span><span class="ic t-${r.t}">${d.ic}</span><span class="nm">${d.nm}</span><span class="ml">${valText(r)}</span></button>`);
   }
   $('list').innerHTML=rows.reverse().join('');
   $('sum').innerHTML=['breast','milk','ebm','pump','food','pee','poo','temp','med'].filter(k=>sum[k]).map(k=>{const x=sum[k];
-    return `<span class="si"><span class="ic t-${k}">${T[k].ic}</span><span class="sv">${k==='temp'?'最高<br>'+x.mx.toFixed(1)+'℃':x.n+'回'}${x.ml?'<br>'+x.ml+'ml':''}${(x.rm||x.lm)?'<br>右'+x.rm+'分/左'+x.lm+'分':x.min?'<br>'+x.min+'分':''}</span></span>`}).join('');
+    return `<span class="si"><span class="ic t-${k}">${T[k].ic}</span><span class="sv">${k==='temp'?'最高<br>'+x.mx.toFixed(1)+'℃':x.n+'回'}${x.ml?'<br>'+x.ml+'ml':''}${(x.rm||x.lm)?'<br>右'+x.rm+'分/左'+x.lm+'分':x.min?'<br>'+x.min+'分':''}${x.est?'<br>約'+x.est+'ml':''}</span></span>`}).join('');
   $('hours').innerHTML=hours.map((ts,h)=>`<button class="hr" data-h="${h}"><b>${h}</b><span class="mks">${ts.map(t=>`<i class="mk m-${t}"></i>`).join('')}</span></button>`).join('');
   newId=null;
 }
@@ -560,7 +566,7 @@ function renderWk(){
   const L=30,R=4,T0=8,F=14+18*types.length+(wkMode==='amt'?0:0),B=H-F-6,cw=(W-L-R)/7,PK='#f8eced';
   let g='';
   days.forEach((k,i)=>{g+=`<rect x="${L+i*cw}" y="${T0}" width="${cw}" height="${B-T0}" fill="${i%2?'var(--card)':'hsl(353 60% 70%/.12)'}"/>`});
-  const tsum=by.map(rs=>{const o={};rs.forEach(r=>{const x=o[r.t]||(o[r.t]={n:0,ml:0,min:0});x.n++;x.ml+=r.ml||0;x.min+=r.min||0});return o});
+  const tsum=by.map(rs=>{const o={};rs.forEach(r=>{const x=o[r.t]||(o[r.t]={n:0,ml:0,min:0});x.n++;x.ml+=r.t==='breast'?bmMl(r):(r.ml||0);x.min+=r.min||0});return o});
   if(wkMode==='time'){
     const rh=(B-T0)/24,sz=Math.max(7,Math.min(12,rh*.55,cw/4.2));
     for(let h=0;h<=24;h++){const y=T0+h*rh;g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="${h%3?line:sub}" stroke-width="${h%3?1:1}" ${h%3?'stroke-dasharray="3 3"':'opacity=".5"'}/>`;
@@ -570,7 +576,7 @@ function renderWk(){
       const st=r.t==='pump'?'#c4566a':'#6b4a2f';
       g+=sh==='c'?`<circle cx="${cx}" cy="${cy}" r="${sz/2}" fill="${c}" stroke="${st}" stroke-width="1.5"/>`:`<rect x="${cx-sz/2}" y="${cy-sz/2}" width="${sz}" height="${sz}" rx="2" fill="${c}" stroke="${st}" stroke-width="1.5"/>`})});
   }else{
-    const mlTypes=types.filter(t=>T[t].ml),vals=tsum.map(o=>mlTypes.reduce((a,t)=>a+(o[t]?o[t].ml:0),0)),mx=Math.max(100,...vals),step=mx>600?200:100,top=Math.ceil(mx/step)*step;
+    const mlTypes=types.filter(t=>T[t].ml||T[t].mins),vals=tsum.map(o=>mlTypes.reduce((a,t)=>a+(o[t]?o[t].ml:0),0)),mx=Math.max(100,...vals),step=mx>600?200:100,top=Math.ceil(mx/step)*step;
     for(let v=0;v<=top;v+=step){const y=B-(v/top)*(B-T0);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="${line}" ${v?'stroke-dasharray="3 3"':''}/><text x="${L-5}" y="${y+4}" text-anchor="end" font-size="11" fill="${sub}">${v}</text>`}
     tsum.forEach((o,i)=>{let y=B;const bw=Math.min(28,cw*.55),x=L+i*cw+(cw-bw)/2;
       mlTypes.forEach(t=>{const v=o[t]?o[t].ml:0;if(!v)return;const hgt=v/top*(B-T0);y-=hgt;g+=`<rect x="${x}" y="${y}" width="${bw}" height="${hgt}" rx="3" fill="${MK[t][0]}" stroke="#6b4a2f" stroke-width="1"/>`});
@@ -581,7 +587,7 @@ function renderWk(){
   days.forEach((k,i)=>{const d=new Date(k+'T12:00'),wd=d.getDay(),col=wd===0?'#d9364c':wd===6?'#3f86d6':ink,cx=L+i*cw+cw/2;
     g+=`<text x="${cx}" y="${B+15}" text-anchor="middle" font-size="${cw<46?12:14}" fill="${col}" font-weight="${k===dayKey(Date.now())?800:500}">${md(k)}</text>`;
     types.forEach((t,j)=>{const o=tsum[i][t],y=B+32+j*18,[c,sh]=MK[t],st=t==='pump'?'#c4566a':'#6b4a2f';
-      let txt=o?(wkMode==='amt'&&T[t].ml?o.ml+'':wkMode==='amt'&&T[t].mins?o.min+'分':o.n+'回'):'-';
+      let txt=o?(wkMode==='amt'&&T[t].ml?o.ml+'':wkMode==='amt'&&T[t].mins?'約'+o.ml:o.n+'回'):'-';
       g+=(sh==='c'?`<circle cx="${cx-cw*.28}" cy="${y-4}" r="5" fill="${c}" stroke="${st}" stroke-width="1.3"/>`:`<rect x="${cx-cw*.28-5}" y="${y-9}" width="10" height="10" rx="2" fill="${c}" stroke="${st}" stroke-width="1.3"/>`)
         +`<text x="${cx+cw*.38}" y="${y}" text-anchor="end" font-size="12" fill="${ink}">${txt}</text>`})});
   box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${g}</svg>`;
