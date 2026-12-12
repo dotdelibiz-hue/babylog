@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ベビーログ</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#f4f7f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101615" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ベビーログ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* layout: 上=記録ボタン6つ / 下=その日の記録（新しい順）。夜間授乳のため暗色は自動 */
+:root{
+  --bg:#f4f7f6; --card:#ffffff; --ink:#16211f; --sub:#6d7c79; --line:#e3eae8; --accent:#0f8a7a; --danger:#c8452f;
+  --font:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#101615; --card:#1a2321; --ink:#e9f0ee; --sub:#8b9a97; --line:#27322f; --accent:#4cc4b2; --danger:#ef7a64;
+  color-scheme:dark;
+}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  -webkit-user-select:none;user-select:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 日付 */
+.day{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:6px 8px 2px}
+.nav{display:flex;align-items:center;justify-content:center}
+#shareBtn{position:relative;display:grid;place-items:center}
+#shareBtn i{position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;display:none}
+#shareBtn.ok i{display:block;background:var(--accent)} #shareBtn.wait i{display:block;background:#e0a12b}
+.day button{width:48px;height:44px;font-size:22px;color:var(--sub);border-radius:12px}
+.day button:disabled{opacity:.25}
+.day #dayLabel{width:auto;padding:0 14px;font-size:17px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* 記録ボタン */
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:8px 16px 12px}
+.pad button{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 4px 10px;
+  display:flex;flex-direction:column;align-items:center;gap:4px;min-height:104px;transition:transform .08s}
+.pad button:active{transform:scale(.94)}
+.pad .ic{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:28px;line-height:1}
+.pad .nm{font-size:15px;font-weight:700}
+.pad .ago{font-size:12px;color:var(--sub);min-height:15px;font-variant-numeric:tabular-nums}
+.t-milk{background:hsl(38 90% 55%/.2)} .t-breast{background:hsl(345 80% 62%/.2)} .t-pump{background:hsl(265 70% 62%/.2)}
+.t-pee{background:hsl(205 85% 55%/.2)} .t-poo{background:hsl(28 60% 42%/.24)} .t-sleep,.t-wake{background:hsl(232 65% 60%/.22)}
+.t-wake{background:hsl(48 95% 55%/.26)}
+
+/* 集計 */
+.sum{display:flex;flex-wrap:wrap;gap:6px 14px;padding:2px 20px 10px;font-size:14px;color:var(--sub);min-height:30px;font-variant-numeric:tabular-nums}
+.sum b{color:var(--ink);font-weight:700}
+
+/* 記録一覧 */
+.list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--card);border-top:1px solid var(--line);
+  border-radius:22px 22px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.row{display:grid;grid-template-columns:76px 44px 1fr auto;align-items:center;gap:10px;width:100%;text-align:left;
+  padding:11px 20px;border-bottom:1px solid var(--line);min-height:64px}
+.row:active{background:var(--bg)}
+.row .tm{font-size:24px;font-weight:300;text-align:right;font-variant-numeric:tabular-nums;line-height:1.1}
+.row .gap{display:block;font-size:11px;font-weight:400;color:var(--accent);margin-top:3px}
+.row .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:23px;line-height:1}
+.row .nm{font-size:19px}
+.row .ml{font-size:19px;color:var(--accent);font-variant-numeric:tabular-nums}
+.new{animation:pop .5s ease-out}
+@keyframes pop{from{background:hsl(170 70% 45%/.22)}to{background:transparent}}
+
+/* 編集シート */
+.veil{position:fixed;inset:0;background:rgb(0 0 0/.38);opacity:0;pointer-events:none;transition:opacity .18s}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-radius:24px 24px 0 0;
+  padding:14px 16px calc(16px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .22s cubic-bezier(.2,.8,.2,1);
+  display:flex;flex-direction:column;gap:14px;box-shadow:0 -8px 30px rgb(0 0 0/.18)}
+.open .veil{opacity:1;pointer-events:auto} .open .sheet{transform:none}
+.sheet .hd{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700}
+.sheet .hd .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:21px}
+.sheet .hd .ok{margin-left:auto;background:var(--accent);color:var(--card);font-size:16px;font-weight:700;padding:10px 22px;border-radius:999px}
+.when{display:grid;grid-template-columns:60px minmax(0,1fr) 60px;gap:8px;align-items:center}
+.when button{height:48px;border:1px solid var(--line);border-radius:14px;font-size:14px;color:var(--sub)}
+.when input{height:48px;width:100%;min-width:0;-webkit-appearance:none;appearance:none;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);
+  font:inherit;font-size:17px;text-align:center;padding:0 6px;font-variant-numeric:tabular-nums}
+.chips{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.chips button{height:46px;border:1px solid var(--line);border-radius:14px;font-size:16px;font-variant-numeric:tabular-nums}
+.chips button.on{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:700}
+.del{align-self:center;color:var(--danger);font-size:15px;padding:8px 18px}
+
+/* 共有シート */
+#share .off,#share.on .onv{display:flex;flex-direction:column;gap:14px} #share.on .off,#share .onv{display:none}
+.big{height:54px;border-radius:16px;background:var(--accent);color:var(--card);font-size:17px;font-weight:700}
+.join{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px}
+.join input{height:54px;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);font:inherit;font-size:18px;
+  text-align:center;letter-spacing:.06em;text-transform:uppercase;min-width:0;-webkit-user-select:text;user-select:text}
+.join input.bad{border-color:var(--danger)}
+.join button{border:1px solid var(--line);border-radius:16px;font-size:16px;font-weight:700}
+.code{font-size:28px;font-weight:700;text-align:center;letter-spacing:.08em;padding:10px 0 2px;font-variant-numeric:tabular-nums;-webkit-user-select:text;user-select:text}
+.st{text-align:center;font-size:13px;color:var(--sub);min-height:16px}
+
+/* 取消トースト */
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,160%);
+  background:var(--ink);color:var(--bg);border-radius:999px;padding:6px 6px 6px 18px;display:flex;align-items:center;gap:12px;
+  font-size:15px;white-space:nowrap;transition:transform .2s;box-shadow:0 6px 20px rgb(0 0 0/.25);font-variant-numeric:tabular-nums}
+.toast.show{transform:translate(-50%,0)}
+.toast button{background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px}
+</style>
+</head>
+<body>
+<div class="day">
+  <button id="shareBtn" aria-label="共有"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 13.5c2.4 0 4 1.7 4 4"/></svg><i></i></button>
+  <div class="nav"><button id="prev" aria-label="前の日">‹</button><button id="dayLabel"></button><button id="next" aria-label="次の日">›</button></div>
+  <span></span>
+</div>
+<div class="pad" id="pad"></div>
+<div class="sum" id="sum"></div>
+<div class="list" id="list"></div>
+
+<div id="modal">
+  <div class="veil" id="veil"></div>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="hd"><span class="ic" id="sIc"></span><span id="sNm"></span><button class="ok" id="sOk">OK</button></div>
+    <div class="when">
+      <button id="minus">−5分</button>
+      <input type="datetime-local" id="sWhen" aria-label="時刻">
+      <button id="plus">+5分</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <button class="del" id="sDel">削除</button>
+  </div>
+</div>
+<div id="share">
+  <div class="veil" id="shVeil"></div>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="off">
+      <button class="big" id="shStart">共有をはじめる</button>
+      <div class="join"><input id="shCode" placeholder="コード" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="コード"><button id="shJoin">参加</button></div>
+    </div>
+    <div class="onv">
+      <div class="code" id="shShow"></div>
+      <button class="big" id="shSend">コードを送る</button>
+      <div class="st" id="shSt"></div>
+      <button class="del" id="shStop">共有をやめる</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"><span id="toastTx"></span><button id="undo">取消</button></div>
+
+<script src="nc.js"></script>
+<script>
+const KEY='babylog.v1',SK='babylog.sync.';
+const RELAYS=window.BABYLOG_RELAYS||['wss://relay.damus.io','wss://nos.lol','wss://relay.primal.net','wss://nostr.mom'];
+const T={
+  milk:{nm:'ミルク',ic:'🍼',ml:1,grp:'feed'},
+  breast:{nm:'母乳',ic:'🤱',grp:'feed'},
+  pump:{nm:'搾乳',ic:'🥛',ml:1,grp:'pump'},
+  pee:{nm:'おしっこ',ic:'💧',grp:'pee'},
+  poo:{nm:'うんち',ic:'💩',grp:'poo'},
+  sleep:{nm:'寝る',ic:'🌙',grp:'sleep'},
+  wake:{nm:'起きる',ic:'☀️',grp:'sleep'}
+};
+const PAD=['milk','breast','pump','pee','poo','sleep'];
+const $=id=>document.getElementById(id);
+let recs=[],last=null,view=dayKey(Date.now()),editId=null,newId=null,toastTimer;
+
+function lsGet(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+function load(){const v=lsGet(KEY,[]);recs=Array.isArray(v)?v:[]}
+function save(){lsSet(KEY,recs)}
+function live(){return recs.filter(r=>!r.x)}
+function dayKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function p2(n){return String(n).padStart(2,'0')}
+function hm(ts){const d=new Date(ts);return d.getHours()+':'+p2(d.getMinutes())}
+function dur(ms){const m=Math.max(0,Math.round(ms/60000));if(m<60)return m+'分';const h=Math.floor(m/60);
+  if(h>=48)return Math.floor(h/24)+'日';return h+'時間'+(m%60?(m%60)+'分':'')}
+function localISO(ts){const d=new Date(ts);return dayKey(ts)+'T'+p2(d.getHours())+':'+p2(d.getMinutes())}
+function lastOf(pred){let r=null;for(const x of recs)if(!x.x&&pred(x)&&(!r||x.ts>r.ts))r=x;return r}
+function sleeping(){const r=lastOf(x=>T[x.t].grp==='sleep'&&x.ts<=Date.now());return r&&r.t==='sleep'}
+function touch(r){r.u=Date.now();save();schedulePublish()}
+
+function renderPad(){
+  const now=Date.now();
+  $('pad').innerHTML=PAD.map(k=>{
+    const t=(k==='sleep'&&sleeping())?'wake':k, d=T[t];
+    const l=lastOf(x=>(d.grp==='sleep'?T[x.t].grp==='sleep':x.t===t)&&x.ts<=now);
+    return `<button data-t="${t}"><span class="ic t-${t}">${d.ic}</span><span class="nm">${d.nm}</span><span class="ago">${l?dur(now-l.ts):''}</span></button>`;
+  }).join('');
+}
+function renderDay(){
+  const today=dayKey(Date.now()), d=new Date(view+'T00:00');
+  $('dayLabel').textContent=(d.getMonth()+1)+'/'+d.getDate()+'('+'日月火水木金土'[d.getDay()]+')';
+  $('next').disabled=view>=today;
+  const sorted=live().sort((a,b)=>a.ts-b.ts), lastByGrp={}, rows=[], sum={};
+  for(const r of sorted){
+    const d=T[r.t], prev=lastByGrp[d.grp]; lastByGrp[d.grp]=r;
+    if(dayKey(r.ts)!==view)continue;
+    const s=sum[r.t]||(sum[r.t]={n:0,ml:0}); s.n++; s.ml+=r.ml||0;
+    rows.push(`<button class="row${r.id===newId?' new':''}" data-id="${r.id}"><span class="tm">${hm(r.ts)}${prev?`<span class="gap">${dur(r.ts-prev.ts)}</span>`:''}</span><span class="ic t-${r.t}">${d.ic}</span><span class="nm">${d.nm}</span><span class="ml">${d.ml&&r.ml?r.ml+'ml':''}</span></button>`);
+  }
+  $('list').innerHTML=rows.reverse().join('');
+  $('sum').innerHTML=['milk','breast','pump','pee','poo'].filter(k=>sum[k]).map(k=>`<span>${T[k].ic} <b>${sum[k].n}</b>${sum[k].ml?' '+sum[k].ml+'ml':''}</span>`).join('');
+  newId=null;
+}
+function render(){renderPad();renderDay()}
+
+function add(t){
+  const d=T[t], r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,ts:Date.now()};
+  if(d.ml){const l=lastOf(x=>x.t===t&&x.ml);r.ml=l?l.ml:(t==='milk'?80:60)}
+  recs.push(r);last={k:'add',id:r.id};touch(r);view=dayKey(r.ts);newId=r.id;render();$('list').scrollTop=0;
+  if(navigator.vibrate)try{navigator.vibrate(12)}catch(e){}
+  if(d.ml)openSheet(r.id);else toast(d.nm+' '+hm(r.ts));
+}
+function toast(tx){$('toastTx').textContent=tx;$('toast').classList.add('show');clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>$('toast').classList.remove('show'),4500)}
+$('undo').onclick=()=>{const r=last&&recs.find(x=>x.id===last.id);
+  if(r){if(last.k==='add')r.x=1;else delete r.x;touch(r);render()}last=null;$('toast').classList.remove('show')};
+
+function openSheet(id){
+  const r=recs.find(x=>x.id===id);if(!r)return;editId=id;const d=T[r.t];
+  $('sIc').textContent=d.ic;$('sIc').className='ic t-'+r.t;$('sNm').textContent=d.nm;
+  $('sWhen').value=localISO(r.ts);
+  $('chips').style.display=d.ml?'':'none';
+  if(d.ml){let h='';for(let v=10;v<=200;v+=10)h+=`<button data-ml="${v}" class="${r.ml===v?'on':''}">${v}</button>`;$('chips').innerHTML=h}
+  $('toast').classList.remove('show');$('modal').classList.add('open');
+}
+function closeSheet(){$('modal').classList.remove('open');editId=null}
+function cur(){return recs.find(x=>x.id===editId)}
+function setTs(ts){const r=cur();if(!r||isNaN(ts))return;r.ts=ts;touch(r);$('sWhen').value=localISO(ts);view=dayKey(ts);render()}
+$('sWhen').onchange=e=>{if(e.target.value)setTs(new Date(e.target.value).getTime())};
+$('minus').onclick=()=>{const r=cur();if(r)setTs(r.ts-300000)};
+$('plus').onclick=()=>{const r=cur();if(r)setTs(r.ts+300000)};
+$('chips').onclick=e=>{const b=e.target.closest('button');const r=cur();if(!b||!r)return;r.ml=+b.dataset.ml;touch(r);render();
+  $('chips').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));setTimeout(closeSheet,160)};
+$('sDel').onclick=()=>{const r=cur();if(!r)return;r.x=1;last={k:'del',id:r.id};touch(r);closeSheet();render();toast('削除')};
+$('sOk').onclick=closeSheet;$('veil').onclick=closeSheet;
+
+$('pad').onclick=e=>{const b=e.target.closest('button');if(b)add(b.dataset.t)};
+$('list').onclick=e=>{const b=e.target.closest('.row');if(b)openSheet(b.dataset.id)};
+function shift(n){const d=new Date(view+'T12:00');d.setDate(d.getDate()+n);const k=dayKey(d.getTime());if(k<=dayKey(Date.now())){view=k;renderDay()}}
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
+$('dayLabel').onclick=()=>{view=dayKey(Date.now());renderDay()};
+
+/* ---- 共有（暗号化して公開リレーに置く。コードを知っている端末だけが読める） ---- */
+const AB='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',te=new TextEncoder(),td=new TextDecoder();
+let fam=null,socks=[],latest={},pending={},pubTimer,chain=Promise.resolve();
+function cat(a,b){const o=new Uint8Array(a.length+b.length);o.set(a);o.set(b,a.length);return o}
+function b64(u){let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)}
+function unb64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+function normCode(s){return (s||'').toUpperCase().split('').filter(c=>AB.includes(c)).join('')}
+function fmtCode(c){return c.match(/.{4}/g).join('-')}
+function newCode(){return Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>AB[x&31]).join('')}
+function bDay(ts){return Math.floor(ts/864e5)}
+function dirty(r){return r.s!==(r.u||0)}
+async function setFam(code){
+  const seed=NC.sha256(te.encode('babylog1:'+code)),sk=NC.sha256(cat(seed,te.encode('sig'))),ek=NC.sha256(cat(seed,te.encode('enc')));
+  fam={code,sk,ek,pk:NC.bytesToHex(NC.schnorr.getPublicKey(sk)),key:await crypto.subtle.importKey('raw',ek,'AES-GCM',false,['encrypt','decrypt'])};
+  latest=lsGet(SK+'latest',{});
+}
+function dTag(day){return NC.bytesToHex(NC.sha256(cat(fam.ek,te.encode(':'+day)))).slice(0,32)}
+async function seal(o){const iv=crypto.getRandomValues(new Uint8Array(12));
+  return b64(cat(iv,new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},fam.key,te.encode(JSON.stringify(o))))))}
+async function unseal(s,f){const b=unb64(s);return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},f.key,b.slice(12))))}
+
+function openSock(i,f,wait){
+  if(fam!==f)return;let ws;try{ws=new WebSocket(RELAYS[i])}catch(e){return}
+  socks[i]=ws;
+  ws.onopen=()=>{wait=1000;const flt={kinds:[30078],authors:[f.pk],limit:1000},since=lsGet(SK+'since',0);if(since)flt.since=since;
+    ws.t0=Math.floor(Date.now()/1000);ws.send(JSON.stringify(['REQ','b',flt]));status()};
+  ws.onmessage=m=>{let d;try{d=JSON.parse(m.data)}catch(e){return}
+    if(d[0]==='EVENT'&&d[2])chain=chain.then(()=>onEvent(d[2],f)).catch(()=>{});
+    else if(d[0]==='EOSE')chain=chain.then(()=>{if(fam!==f)return;ws.eose=1;lsSet(SK+'since',ws.t0-172800);schedulePublish()});
+    else if(d[0]==='OK')onOk(d[1],d[2])};
+  ws.onerror=()=>{try{ws.close()}catch(e){}};
+  ws.onclose=()=>{if(socks[i]!==ws)return;socks[i]=null;status();
+    if(fam===f)setTimeout(()=>{if(!document.hidden&&!socks[i])openSock(i,f,Math.min(wait*2,60000))},wait)};
+}
+function connect(){if(!fam)return;RELAYS.forEach((_,i)=>{const w=socks[i];if(!w||w.readyState>1)openSock(i,fam,1000)})}
+function disconnect(){const s=socks;socks=[];s.forEach(w=>{if(w)try{w.close()}catch(e){}});pending={}}
+
+async function onEvent(ev,f){
+  if(fam!==f||ev.pubkey!==f.pk||ev.kind!==30078||typeof ev.content!=='string')return;
+  let p;try{p=await unseal(ev.content,f)}catch(e){return}
+  if(fam!==f||!p||!Number.isInteger(p.d)||!Array.isArray(p.r))return;
+  const day=p.d,newest=ev.created_at>=(latest[day]||0),ids=new Set(),map=new Map(recs.map(r=>[r.id,r]));let ch=false;
+  if(ev.created_at>(latest[day]||0)){latest[day]=ev.created_at;lsSet(SK+'latest',latest)}
+  for(const q of p.r){
+    if(!q||!/^[a-z0-9]{1,24}$/.test(q.id)||!T[q.t]||!Number.isFinite(q.ts))continue;
+    const u=Number.isFinite(q.u)?q.u:0,ml=Number.isFinite(q.ml)?q.ml:undefined,l=map.get(q.id);ids.add(q.id);
+    if(!l){const n={id:q.id,t:q.t,ts:q.ts,u,s:u};if(ml!==undefined)n.ml=ml;if(q.x)n.x=1;recs.push(n);ch=true}
+    else if((l.u||0)<u){l.t=q.t;l.ts=q.ts;if(ml!==undefined)l.ml=ml;else delete l.ml;if(q.x)l.x=1;else delete l.x;l.u=u;l.s=u;ch=true}
+    else if((l.u||0)===u&&l.s!==u){l.s=u;ch=true}
+  }
+  if(newest)for(const l of recs)if(bDay(l.ts)===day&&!ids.has(l.id)&&!dirty(l)){l.s=-1;ch=true}
+  if(ch){save();render();schedulePublish()}
+  status();
+}
+function schedulePublish(){if(!fam)return;status();clearTimeout(pubTimer);pubTimer=setTimeout(()=>{chain=chain.then(publish).catch(()=>{})},400)}
+async function publish(){
+  if(!fam)return;const f=fam,ready=socks.filter(w=>w&&w.readyState===1&&w.eose),now=Date.now();
+  for(const id in pending)if(now-pending[id].t>8000)delete pending[id];
+  if(!ready.length)return;
+  const busy=new Set(Object.values(pending).map(p=>p.day));
+  const days=new Set(recs.filter(dirty).map(r=>bDay(r.ts)));
+  for(const day of days){
+    if(busy.has(day))continue;
+    const rs=recs.filter(r=>bDay(r.ts)===day),us={};
+    const content=await seal({d:day,r:rs.map(r=>{us[r.id]=r.u||0;const o={id:r.id,t:r.t,ts:r.ts,u:r.u||0};if(r.ml!==undefined)o.ml=r.ml;if(r.x)o.x=1;return o})});
+    if(fam!==f)return;
+    const ev={kind:30078,pubkey:f.pk,created_at:Math.max(Math.floor(Date.now()/1000),(latest[day]||0)+1),tags:[['d',dTag(day)]],content};
+    ev.id=NC.bytesToHex(NC.sha256(te.encode(JSON.stringify([0,ev.pubkey,ev.created_at,ev.kind,ev.tags,ev.content]))));
+    ev.sig=NC.bytesToHex(NC.schnorr.sign(ev.id,f.sk));
+    latest[day]=ev.created_at;lsSet(SK+'latest',latest);
+    pending[ev.id]={day,us,t:Date.now()};
+    const msg=JSON.stringify(['EVENT',ev]);ready.forEach(w=>{try{w.send(msg)}catch(e){}});
+  }
+}
+function onOk(id,ok){
+  const p=pending[id];if(!p||!ok)return;delete pending[id];
+  for(const r of recs){const u=p.us[r.id];if(u!==undefined&&(r.u||0)===u)r.s=u}
+  save();status();if(recs.some(dirty))schedulePublish();
+}
+function status(){
+  const n=socks.filter(w=>w&&w.readyState===1).length,b=$('shareBtn');
+  b.className=!fam?'':(n&&!recs.some(dirty)?'ok':'wait');
+  $('shSt').textContent=fam?'接続 '+n+'/'+RELAYS.length:'';
+}
+function renderShare(){
+  $('share').classList.toggle('on',!!fam);
+  if(fam)$('shShow').textContent=fmtCode(fam.code);
+  $('shSend').textContent='コードを送る';$('shCode').value='';status();
+}
+async function startFam(code){
+  disconnect();lsDel(SK+'since');lsDel(SK+'latest');recs.forEach(r=>delete r.s);save();
+  lsSet(SK+'code',code);await setFam(code);connect();renderShare();
+}
+$('shareBtn').onclick=()=>{$('toast').classList.remove('show');renderShare();$('share').classList.add('open')};
+$('shVeil').onclick=()=>$('share').classList.remove('open');
+$('shStart').onclick=()=>startFam(newCode());
+$('shJoin').onclick=()=>{const c=normCode($('shCode').value);if(c.length!==12){$('shCode').classList.add('bad');return}startFam(c)};
+$('shCode').oninput=()=>$('shCode').classList.remove('bad');
+$('shSend').onclick=async()=>{
+  const text='ベビーログ\n'+location.origin+location.pathname+'\nコード: '+fmtCode(fam.code);
+  try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text);$('shSend').textContent='コピーしました'}catch(e){}
+};
+$('shStop').onclick=()=>{disconnect();fam=null;lsDel(SK+'code');lsDel(SK+'since');lsDel(SK+'latest');recs.forEach(r=>delete r.s);save();renderShare()};
+
+load();render();
+setInterval(renderPad,30000);
+setInterval(()=>{if(fam&&!document.hidden){connect();if(recs.some(dirty))schedulePublish()}},10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){view=dayKey(Date.now());render();connect()}});
+window.addEventListener('online',connect);
+{const c=lsGet(SK+'code',null);if(c)setFam(c).then(()=>{connect();status()})}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
