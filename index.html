@@ -16,7 +16,7 @@
 <style>
 /* layout: 起動時=全面ピンクの記録画面（✕で閉じる）/ 通常=ピンクのヘッダー＋白い日別一覧＋右下の＋ */
 :root{
-  --pink:#dd7d87; --pink-d:#c9646f; --on:#ffffff;
+  --pink:#dd7d87; --pink-d:#c9646f; --side:#db9ba9; --on:#ffffff;
   --bg:#f4f4f4; --card:#ffffff; --ink:#3a2e30; --sub:#8a7d7f; --line:#ece6e7; --accent:#d4606c; --danger:#c8452f;
   --font:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
   color-scheme:light;
@@ -45,18 +45,32 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 #shareBtn i{position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;display:none;border:1.5px solid var(--pink)}
 #shareBtn.ok i{display:block;background:#fff} #shareBtn.wait i{display:block;background:#ffd36b}
 
+/* 本体：左に24時間の欄 */
+.main{flex:1;display:flex;min-height:0}
+.col{flex:1;display:flex;flex-direction:column;min-width:0}
+.hours{width:60px;flex:none;background:var(--side);display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.hr{flex:1;min-height:0;display:flex;align-items:center;gap:3px;padding:0 3px 0 5px;border-bottom:2px solid hsl(0 0% 100%/.35);color:var(--on);text-align:left}
+.hr b{font-size:15px;font-weight:800;width:19px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.mks{display:flex;flex-wrap:wrap;gap:2px;overflow:hidden;max-height:100%}
+.mk{width:10px;height:10px;border:1.5px solid #6b4a2f;flex:none}
+.m-milk{background:#f2a33a;border-radius:50%} .m-breast{background:#f7ea7a;border-radius:50%} .m-ebm{background:#f6b3c2;border-radius:50%}
+.m-pump{background:#fff;border-color:#c4566a;border-radius:50%} .m-pee{background:#8fe0d3;border-radius:2px} .m-poo{background:#c9a24a;border-radius:2px}
+.m-sleep,.m-wake{background:#a9b3f0;border-radius:2px}
+
 /* 集計 */
-.sum{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 20px;font-size:14px;color:var(--sub);min-height:40px;align-items:center;
+.sum{display:flex;flex-wrap:wrap;gap:8px 14px;padding:8px 12px;font-size:13px;line-height:1.2;color:var(--ink);min-height:56px;align-items:center;
   border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;background:var(--card)}
-.sum b{color:var(--ink);font-weight:700}
+.si{display:flex;align-items:center;gap:5px}
+.si .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:19px;flex:none}
+.sv{text-align:center}
 
 /* 一覧 */
 .list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--card);padding-bottom:calc(110px + env(safe-area-inset-bottom))}
-.row{display:grid;grid-template-columns:76px 44px 1fr auto;align-items:center;gap:10px;width:100%;text-align:left;
-  padding:11px 20px;border-bottom:1px solid var(--line);min-height:64px}
+.row{display:grid;grid-template-columns:auto 44px 1fr auto;align-items:center;gap:10px;width:100%;text-align:left;
+  padding:11px 16px 11px 10px;border-bottom:1px solid var(--line);min-height:64px}
 .row:active{background:var(--bg)}
-.row .tm{font-size:24px;font-weight:300;text-align:right;font-variant-numeric:tabular-nums;line-height:1.1}
-.row .gap{display:block;font-size:11px;font-weight:400;color:var(--accent);margin-top:3px}
+.row .tm{min-width:96px;font-size:24px;font-weight:300;text-align:right;font-variant-numeric:tabular-nums;line-height:1.1}
+.row .gap{display:block;font-size:12px;font-weight:400;color:var(--accent);margin-top:3px;white-space:nowrap}
 .row .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:23px;line-height:1}
 .row .nm{font-size:19px}
 .row .ml{font-size:19px;color:var(--accent);font-variant-numeric:tabular-nums}
@@ -116,6 +130,17 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .code{font-size:28px;font-weight:700;text-align:center;letter-spacing:.08em;padding:10px 0 2px;font-variant-numeric:tabular-nums;-webkit-user-select:text;user-select:text}
 .st{text-align:center;font-size:13px;color:var(--sub);min-height:16px}
 
+/* 母乳タイマー */
+.tmc{font-size:64px;font-weight:200;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:.02em;padding:6px 0}
+.tmgo{height:72px;font-size:22px;border-radius:999px}
+.tmgo.stop{background:var(--ink);color:var(--card)}
+.pad .run{color:var(--pink);font-weight:700;font-size:15px}
+#tmBar{position:fixed;left:calc(72px + env(safe-area-inset-left));bottom:calc(30px + env(safe-area-inset-bottom));height:56px;border-radius:999px;
+  background:var(--ink);color:var(--card);display:none;align-items:center;gap:10px;padding:0 8px 0 18px;font-size:18px;box-shadow:0 6px 20px rgb(0 0 0/.25)}
+#tmBar.show{display:flex}
+#tmBar b{font-weight:500;font-variant-numeric:tabular-nums;min-width:58px}
+#tmBar .sp{background:var(--pink);color:var(--on);border-radius:999px;padding:9px 16px;font-size:15px;font-weight:700}
+
 /* 取消 */
 .toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;pointer-events:none;
   background:var(--ink);color:var(--card);border-radius:999px;padding:6px 6px 6px 18px;display:flex;align-items:center;gap:12px;
@@ -141,8 +166,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 </svg>
   </div>
 </div>
-<div class="sum" id="sum"></div>
-<div class="list" id="list"></div>
+<div class="main"><div class="hours" id="hours"></div><div class="col"><div class="sum" id="sum"></div><div class="list" id="list"></div></div></div>
 <button id="fab" aria-label="記録する"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 
 <div id="rec" role="dialog" aria-modal="true" aria-label="記録">
@@ -185,6 +209,16 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
     </div>
   </div>
 </div>
+<div id="timer">
+  <div class="veil" id="tmVeil"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="母乳タイマー">
+    <div class="hd"><span class="ic t-breast">🤱</span><span>母乳</span></div>
+    <div class="tmc" id="tmClock">00:00</div>
+    <button class="big tmgo" id="tmGo">スタート</button>
+    <button class="del" id="tmCancel">やめる</button>
+  </div>
+</div>
+<button id="tmBar" aria-label="母乳タイマー"><span>🤱</span><b id="tmBarT">00:00</b><span class="sp">ストップ</span></button>
 <div class="toast" id="toast"><span id="toastTx"></span><button id="undo">取消</button></div>
 <script src="nc.js"></script>
 <script>
@@ -193,7 +227,7 @@ const RELAYS=window.BABYLOG_RELAYS||['wss://relay.damus.io','wss://nos.lol','wss
 const T={
   milk:{nm:'粉ミルク',ic:'🍼',ml:1,grp:'feed'},
   ebm:{nm:'搾母乳',ic:'🥛',ml:1,grp:'feed'},
-  breast:{nm:'母乳',ic:'🤱',grp:'feed'},
+  breast:{nm:'母乳',ic:'🤱',mins:1,grp:'feed'},
   pump:{nm:'搾乳',ic:'🫙',ml:1,grp:'pump'},
   pee:{nm:'おしっこ',ic:'💧',grp:'pee'},
   poo:{nm:'うんち',ic:'💩',grp:'poo'},
@@ -225,27 +259,34 @@ function renderPad(){
   $('pad').innerHTML=PAD.map(k=>{
     const t=k, d=T[t];
     const l=lastOf(x=>(d.grp==='sleep'?T[x.t].grp==='sleep':x.t===t)&&x.ts<=now);
-    return `<button data-t="${t}"><span class="ic t-${t}">${d.ic}</span><span class="nm">${d.nm}</span><span class="ago">${l?dur(now-l.ts):''}</span></button>`;
+    const ago=(t==='breast'&&tm)?'<b class="run">'+clock(now-tm.start)+'</b>':(l?dur(now-l.ts):'');
+    return `<button data-t="${t}"><span class="ic t-${t}">${d.ic}</span><span class="nm">${d.nm}</span><span class="ago">${ago}</span></button>`;
   }).join('');
 }
+function ago(ms){const m=Math.floor(ms/60000);if(m<1)return 'たった今';const h=Math.floor(m/60);return (h?h+'時間':'')+(m%60||!h?(m%60)+'分':'')+'前'}
 function renderDay(){
-  const today=dayKey(Date.now()), d=new Date(view+'T00:00');
+  const now=Date.now(),today=dayKey(now), d=new Date(view+'T00:00');
   $('dayLabel').textContent=(d.getMonth()+1)+'/'+d.getDate()+'('+'日月火水木金土'[d.getDay()]+')';
   $('next').disabled=view>=today;
-  const sorted=live().sort((a,b)=>a.ts-b.ts), lastByGrp={}, rows=[], sum={};
-  for(const r of sorted){
-    const d=T[r.t], prev=lastByGrp[d.grp]; lastByGrp[d.grp]=r;
+  const rows=[], sum={}, hours=Array.from({length:24},()=>[]);
+  for(const r of live().sort((a,b)=>a.ts-b.ts)){
     if(dayKey(r.ts)!==view)continue;
-    const s=sum[r.t]||(sum[r.t]={n:0,ml:0}); s.n++; s.ml+=r.ml||0;
-    rows.push(`<button class="row${r.id===newId?' new':''}" data-id="${r.id}"><span class="tm">${hm(r.ts)}${prev?`<span class="gap">${dur(r.ts-prev.ts)}</span>`:''}</span><span class="ic t-${r.t}">${d.ic}</span><span class="nm">${d.nm}</span><span class="ml">${d.ml&&r.ml?r.ml+'ml':''}</span></button>`);
+    const d=T[r.t], h=new Date(r.ts).getHours();
+    const s=sum[r.t]||(sum[r.t]={n:0,ml:0,min:0}); s.n++; s.ml+=r.ml||0; s.min+=r.min||0;
+    hours[h].push(r.t);
+    const a=now-r.ts<864e5&&r.ts<=now?`<span class="gap">${ago(now-r.ts)}</span>`:'';
+    rows.push(`<button class="row${r.id===newId?' new':''}" data-id="${r.id}" data-h="${h}"><span class="tm">${hm(r.ts)}${a}</span><span class="ic t-${r.t}">${d.ic}</span><span class="nm">${d.nm}</span><span class="ml">${d.ml&&r.ml?r.ml+'ml':d.mins&&r.min?r.min+'分':''}</span></button>`);
   }
   $('list').innerHTML=rows.reverse().join('');
-  $('sum').innerHTML=['milk','breast','ebm','pump','pee','poo'].filter(k=>sum[k]).map(k=>`<span>${T[k].ic} <b>${sum[k].n}</b>${sum[k].ml?' '+sum[k].ml+'ml':''}</span>`).join('');
+  $('sum').innerHTML=['breast','milk','ebm','pump','pee','poo'].filter(k=>sum[k]).map(k=>{const x=sum[k];
+    return `<span class="si"><span class="ic t-${k}">${T[k].ic}</span><span class="sv">${x.n}回${x.ml?'<br>'+x.ml+'ml':''}${x.min?'<br>'+x.min+'分':''}</span></span>`}).join('');
+  $('hours').innerHTML=hours.map((ts,h)=>`<button class="hr" data-h="${h}"><b>${h}</b><span class="mks">${ts.map(t=>`<i class="mk m-${t}"></i>`).join('')}</span></button>`).join('');
   newId=null;
 }
 function render(){renderPad();renderDay()}
 
 function add(t){
+  if(T[t].mins){closeRec();openTimer();return}
   const d=T[t], r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,ts:Date.now()};
   if(d.ml){const l=lastOf(x=>x.t===t&&x.ml);r.ml=l?l.ml:(t==='pump'?60:t==='ebm'?60:80)}
   recs.push(r);last={k:'add',id:r.id};touch(r);view=dayKey(r.ts);newId=r.id;closeRec();render();$('list').scrollTop=0;
@@ -261,8 +302,9 @@ function openSheet(id){
   const r=recs.find(x=>x.id===id);if(!r)return;editId=id;const d=T[r.t];
   $('sIc').textContent=d.ic;$('sIc').className='ic t-'+r.t;$('sNm').textContent=d.nm;
   $('sWhen').value=localISO(r.ts);
-  $('chips').style.display=d.ml?'':'none';
+  $('chips').style.display=(d.ml||d.mins)?'':'none';
   if(d.ml){let h='';for(let v=10;v<=200;v+=10)h+=`<button data-ml="${v}" class="${r.ml===v?'on':''}">${v}</button>`;$('chips').innerHTML=h}
+  if(d.mins){let h='';for(const v of [1,2,3,5,7,10,12,15,20,25,30,35,40,45,60])h+=`<button data-min="${v}" class="${r.min===v?'on':''}">${v}分</button>`;$('chips').innerHTML=h}
   $('toast').classList.remove('show');$('modal').classList.add('open');
 }
 function closeSheet(){$('modal').classList.remove('open');editId=null}
@@ -271,15 +313,37 @@ function setTs(ts){const r=cur();if(!r||isNaN(ts))return;r.ts=ts;touch(r);$('sWh
 $('sWhen').onchange=e=>{if(e.target.value)setTs(new Date(e.target.value).getTime())};
 $('minus').onclick=()=>{const r=cur();if(r)setTs(r.ts-300000)};
 $('plus').onclick=()=>{const r=cur();if(r)setTs(r.ts+300000)};
-$('chips').onclick=e=>{const b=e.target.closest('button');const r=cur();if(!b||!r)return;r.ml=+b.dataset.ml;touch(r);render();
+$('chips').onclick=e=>{const b=e.target.closest('button');const r=cur();if(!b||!r)return;if(b.dataset.ml)r.ml=+b.dataset.ml;else r.min=+b.dataset.min;touch(r);render();
   $('chips').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));setTimeout(closeSheet,160)};
 $('sDel').onclick=()=>{const r=cur();if(!r)return;r.x=1;last={k:'del',id:r.id};touch(r);closeSheet();render();toast('削除')};
 $('sOk').onclick=closeSheet;$('veil').onclick=closeSheet;
 
+/* 母乳タイマー */
+let tm=lsGet('babylog.timer',null);if(!tm||!Number.isFinite(tm.start))tm=null;
+function clock(ms){const s=Math.max(0,Math.floor(ms/1000));return p2(Math.floor(s/60))+':'+p2(s%60)}
+function renderTimer(){
+  const run=!!tm,t=run?clock(Date.now()-tm.start):'00:00';
+  $('tmClock').textContent=t;$('tmGo').textContent=run?'ストップ':'スタート';$('tmGo').classList.toggle('stop',run);
+  $('tmCancel').style.visibility=run?'visible':'hidden';
+  $('tmBar').classList.toggle('show',run&&!$('timer').classList.contains('open'));$('tmBarT').textContent=t;
+}
+function openTimer(){$('toast').classList.remove('show');renderTimer();$('timer').classList.add('open');renderTimer()}
+function closeTimer(){$('timer').classList.remove('open');renderTimer()}
+$('tmGo').onclick=()=>{
+  if(!tm){tm={start:Date.now()};lsSet('babylog.timer',tm);if(navigator.vibrate)try{navigator.vibrate(12)}catch(e){}renderTimer();return}
+  const min=Math.max(1,Math.round((Date.now()-tm.start)/60000));
+  const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:'breast',ts:tm.start,min};
+  tm=null;lsDel('babylog.timer');recs.push(r);last={k:'add',id:r.id};touch(r);view=dayKey(r.ts);newId=r.id;
+  closeTimer();render();$('list').scrollTop=0;toast('母乳 '+min+'分');
+};
+$('tmCancel').onclick=()=>{tm=null;lsDel('babylog.timer');closeTimer()};
+$('tmVeil').onclick=closeTimer;$('tmBar').onclick=openTimer;
+setInterval(()=>{if(tm){renderTimer();if($('rec').classList.contains('open'))renderPad()}},1000);
 function openRec(){renderPad();$('rec').classList.add('open')}
 function closeRec(){$('rec').classList.remove('open')}
 $('recX').onclick=closeRec;$('fab').onclick=()=>{$('toast').classList.remove('show');openRec()};
 $('pad').onclick=e=>{const b=e.target.closest('button');if(b)add(b.dataset.t)};
+$('hours').onclick=e=>{const b=e.target.closest('.hr');if(!b)return;const el=$('list').querySelector(`.row[data-h="${b.dataset.h}"]`);if(el)el.scrollIntoView({block:'start',behavior:'smooth'})};
 $('list').onclick=e=>{const b=e.target.closest('.row');if(b)openSheet(b.dataset.id)};
 function shift(n){const d=new Date(view+'T12:00');d.setDate(d.getDate()+n);const k=dayKey(d.getTime());if(k<=dayKey(Date.now())){view=k;renderDay()}}
 $('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
@@ -330,9 +394,9 @@ async function onEvent(ev,f){
   if(ev.created_at>(latest[day]||0)){latest[day]=ev.created_at;lsSet(SK+'latest',latest)}
   for(const q of p.r){
     if(!q||!/^[a-z0-9]{1,24}$/.test(q.id)||!T[q.t]||!Number.isFinite(q.ts))continue;
-    const u=Number.isFinite(q.u)?q.u:0,ml=Number.isFinite(q.ml)?q.ml:undefined,l=map.get(q.id);ids.add(q.id);
-    if(!l){const n={id:q.id,t:q.t,ts:q.ts,u,s:u};if(ml!==undefined)n.ml=ml;if(q.x)n.x=1;recs.push(n);ch=true}
-    else if((l.u||0)<u){l.t=q.t;l.ts=q.ts;if(ml!==undefined)l.ml=ml;else delete l.ml;if(q.x)l.x=1;else delete l.x;l.u=u;l.s=u;ch=true}
+    const u=Number.isFinite(q.u)?q.u:0,ml=Number.isFinite(q.ml)?q.ml:undefined,mn=Number.isFinite(q.min)?q.min:undefined,l=map.get(q.id);ids.add(q.id);
+    if(!l){const n={id:q.id,t:q.t,ts:q.ts,u,s:u};if(ml!==undefined)n.ml=ml;if(mn!==undefined)n.min=mn;if(q.x)n.x=1;recs.push(n);ch=true}
+    else if((l.u||0)<u){l.t=q.t;l.ts=q.ts;if(ml!==undefined)l.ml=ml;else delete l.ml;if(mn!==undefined)l.min=mn;else delete l.min;if(q.x)l.x=1;else delete l.x;l.u=u;l.s=u;ch=true}
     else if((l.u||0)===u&&l.s!==u){l.s=u;ch=true}
   }
   if(newest)for(const l of recs)if(bDay(l.ts)===day&&!ids.has(l.id)&&!dirty(l)){l.s=-1;ch=true}
@@ -349,7 +413,7 @@ async function publish(){
   for(const day of days){
     if(busy.has(day))continue;
     const rs=recs.filter(r=>bDay(r.ts)===day),us={};
-    const content=await seal({d:day,r:rs.map(r=>{us[r.id]=r.u||0;const o={id:r.id,t:r.t,ts:r.ts,u:r.u||0};if(r.ml!==undefined)o.ml=r.ml;if(r.x)o.x=1;return o})});
+    const content=await seal({d:day,r:rs.map(r=>{us[r.id]=r.u||0;const o={id:r.id,t:r.t,ts:r.ts,u:r.u||0};if(r.ml!==undefined)o.ml=r.ml;if(r.min!==undefined)o.min=r.min;if(r.x)o.x=1;return o})});
     if(fam!==f)return;
     const ev={kind:30078,pubkey:f.pk,created_at:Math.max(Math.floor(Date.now()/1000),(latest[day]||0)+1),tags:[['d',dTag(day)]],content};
     ev.id=NC.bytesToHex(NC.sha256(te.encode(JSON.stringify([0,ev.pubkey,ev.created_at,ev.kind,ev.tags,ev.content]))));
@@ -388,12 +452,12 @@ $('shSend').onclick=async()=>{
 };
 $('shStop').onclick=()=>{disconnect();fam=null;lsDel(SK+'code');lsDel(SK+'since');lsDel(SK+'latest');recs.forEach(r=>delete r.s);save();renderShare()};
 
-load();render();openRec();
-setInterval(renderPad,30000);
+load();render();if(tm)openTimer();else openRec();
+setInterval(()=>{renderPad();if(!$('modal').classList.contains('open'))renderDay()},30000);
 setInterval(()=>{if(fam&&!document.hidden){connect();if(recs.some(dirty))schedulePublish()}},10000);
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}
-  if(Date.now()-hiddenAt>300000&&!$('modal').classList.contains('open')&&!$('share').classList.contains('open'))openRec();
+  if(Date.now()-hiddenAt>300000&&!tm&&!$('modal').classList.contains('open')&&!$('share').classList.contains('open'))openRec();
   view=dayKey(Date.now());render();connect()});
 window.addEventListener('online',connect);
 {const k=normCode(new URLSearchParams(location.search).get('k')),c=lsGet(SK+'code',null);
