@@ -461,6 +461,15 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=D
   if(Date.now()-hiddenAt>300000&&!tm&&!$('modal').classList.contains('open')&&!$('share').classList.contains('open'))openRec();
   view=dayKey(Date.now());render();connect()});
 window.addEventListener('online',connect);
+/* 記録の取り込みリンク ?add=YYYYMMDD.HHMMc[数]_... (c: m粉ミルク b母乳(分) e搾母乳 u搾乳 p おしっこ o うんち) */
+{const q=new URLSearchParams(location.search).get('add'),C={m:'milk',b:'breast',e:'ebm',u:'pump',p:'pee',o:'poo'};
+  const mt=q&&q.match(/^(\d{4})(\d\d)(\d\d)\.(.+)$/);
+  if(mt){let n=0;mt[4].split('_').forEach((it,i)=>{const x=it.match(/^(\d\d)(\d\d)([mbeupo])(\d+)?$/);if(!x)return;
+    const t=C[x[3]],ts=new Date(+mt[1],+mt[2]-1,+mt[3],+x[1],+x[2]).getTime(),id=('i'+mt[1]+mt[2]+mt[3]+x[1]+x[2]+x[3]+i).slice(0,24);
+    if(recs.some(r=>r.id===id))return;const r={id,t,ts};if(x[4]){if(T[t].mins)r.min=+x[4];else r.ml=+x[4]}
+    recs.push(r);touch(r);n++});
+  try{history.replaceState(null,'',location.pathname)}catch(e){}
+  view=dayKey(new Date(+mt[1],+mt[2]-1,+mt[3]).getTime());$('rec').classList.remove('open');render();toast(n?n+'件の記録を取り込みました':'取り込み済みです',1)}}
 {const k=normCode(new URLSearchParams(location.search).get('k')),c=lsGet(SK+'code',null);
   if(k.length===12&&k!==c)startFam(k).then(()=>{$('rec').classList.remove('open');toast('家族の記録と共有しました',1)});
   else if(c)setFam(c).then(()=>{connect();status()})}
