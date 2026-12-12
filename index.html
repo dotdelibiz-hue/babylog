@@ -135,6 +135,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .join input.bad{border-color:var(--danger)}
 .join button{border:1px solid var(--line);border-radius:16px;font-size:16px;font-weight:700}
 .code{font-size:28px;font-weight:700;text-align:center;letter-spacing:.08em;padding:10px 0 2px;font-variant-numeric:tabular-nums;-webkit-user-select:text;user-select:text}
+.fid{display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;color:var(--sub)} .fid b{font-size:28px;letter-spacing:.1em}
 .st{text-align:center;font-size:13px;color:var(--sub);min-height:16px}
 
 /* 母乳タイマー */
@@ -235,6 +236,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
     <button class="big" id="shSend">家族を招待</button>
     <button class="del imp" id="shImport">コピーしたリンクを読み込む</button>
     <div class="onv">
+      <div class="fid"><span>家族ID</span><b id="shFid"></b></div>
       <div class="st" id="shSt"></div>
       <button class="del" id="shStop">共有をやめる</button>
     </div>
@@ -533,7 +535,7 @@ async function onEvent(ev,f){
     else if((l.u||0)===u&&l.s!==u){l.s=u;ch=true}
   }
   if(newest)for(const l of recs)if(bDay(l.ts)===day&&!ids.has(l.id)&&!dirty(l)){l.s=-1;ch=true}
-  if(ch){save();render();schedulePublish()}
+  synced();if(ch){save();render();schedulePublish()}
   status();
 }
 function schedulePublish(){if(!fam)return;status();clearTimeout(pubTimer);pubTimer=setTimeout(()=>{chain=chain.then(publish).catch(()=>{})},400)}
@@ -559,12 +561,15 @@ async function publish(){
 function onOk(id,ok){
   const p=pending[id];if(!p||!ok)return;delete pending[id];
   for(const r of recs){const u=p.us[r.id];if(u!==undefined&&(r.u||0)===u)r.s=u}
-  save();status();if(recs.some(dirty))schedulePublish();
+  synced();save();status();if(recs.some(dirty))schedulePublish();
 }
+const FE=['🐣','🍼','🌙','🍓','🐻','🌷','⭐','🐳','🍀','🎈','🐰','🍩','🌈','🦒','🍊','🐧'];
+let lastSync=lsGet(SK+'synced',0);function synced(){lastSync=Date.now();lsSet(SK+'synced',lastSync)}
 function status(){
   const n=socks.filter(w=>w&&w.readyState===1).length,b=$('shareBtn');
   b.className=!fam?'':(n&&!recs.some(dirty)?'ok':'wait');
-  $('shSt').textContent=fam?'接続 '+n+'/'+RELAYS.length:'';
+  if(fam)$('shFid').textContent=[0,2,4].map(i=>FE[parseInt(fam.pk[i],16)]).join('');
+  $('shSt').textContent=fam?'接続 '+n+'/'+RELAYS.length+(lastSync?'・最終同期 '+hm(lastSync):''):'';
 }
 function renderShare(){
   $('share').classList.toggle('on',!!fam);
