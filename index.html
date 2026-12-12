@@ -52,6 +52,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .pad .nm{font-size:15px;font-weight:700}
 .pad .ago{font-size:12px;color:var(--sub);min-height:15px;font-variant-numeric:tabular-nums}
 .t-milk{background:hsl(38 90% 55%/.2)} .t-breast{background:hsl(345 80% 62%/.2)} .t-pump{background:hsl(265 70% 62%/.2)}
+.t-ebm{background:hsl(320 60% 70%/.24)}
 .t-pee{background:hsl(205 85% 55%/.2)} .t-poo{background:hsl(28 60% 42%/.24)} .t-sleep,.t-wake{background:hsl(232 65% 60%/.22)}
 .t-wake{background:hsl(48 95% 55%/.26)}
 
@@ -155,15 +156,16 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 const KEY='babylog.v1',SK='babylog.sync.';
 const RELAYS=window.BABYLOG_RELAYS||['wss://relay.damus.io','wss://nos.lol','wss://relay.primal.net','wss://nostr.mom'];
 const T={
-  milk:{nm:'ミルク',ic:'🍼',ml:1,grp:'feed'},
+  milk:{nm:'粉ミルク',ic:'🍼',ml:1,grp:'feed'},
+  ebm:{nm:'搾母乳',ic:'🥛',ml:1,grp:'feed'},
   breast:{nm:'母乳',ic:'🤱',grp:'feed'},
-  pump:{nm:'搾乳',ic:'🥛',ml:1,grp:'pump'},
+  pump:{nm:'搾乳',ic:'🫙',ml:1,grp:'pump'},
   pee:{nm:'おしっこ',ic:'💧',grp:'pee'},
   poo:{nm:'うんち',ic:'💩',grp:'poo'},
   sleep:{nm:'寝る',ic:'🌙',grp:'sleep'},
   wake:{nm:'起きる',ic:'☀️',grp:'sleep'}
 };
-const PAD=['milk','breast','pump','pee','poo','sleep'];
+const PAD=['milk','breast','ebm','pump','pee','poo'];
 const $=id=>document.getElementById(id);
 let recs=[],last=null,view=dayKey(Date.now()),editId=null,newId=null,toastTimer;
 
@@ -186,7 +188,7 @@ function touch(r){r.u=Date.now();save();schedulePublish()}
 function renderPad(){
   const now=Date.now();
   $('pad').innerHTML=PAD.map(k=>{
-    const t=(k==='sleep'&&sleeping())?'wake':k, d=T[t];
+    const t=k, d=T[t];
     const l=lastOf(x=>(d.grp==='sleep'?T[x.t].grp==='sleep':x.t===t)&&x.ts<=now);
     return `<button data-t="${t}"><span class="ic t-${t}">${d.ic}</span><span class="nm">${d.nm}</span><span class="ago">${l?dur(now-l.ts):''}</span></button>`;
   }).join('');
@@ -203,14 +205,14 @@ function renderDay(){
     rows.push(`<button class="row${r.id===newId?' new':''}" data-id="${r.id}"><span class="tm">${hm(r.ts)}${prev?`<span class="gap">${dur(r.ts-prev.ts)}</span>`:''}</span><span class="ic t-${r.t}">${d.ic}</span><span class="nm">${d.nm}</span><span class="ml">${d.ml&&r.ml?r.ml+'ml':''}</span></button>`);
   }
   $('list').innerHTML=rows.reverse().join('');
-  $('sum').innerHTML=['milk','breast','pump','pee','poo'].filter(k=>sum[k]).map(k=>`<span>${T[k].ic} <b>${sum[k].n}</b>${sum[k].ml?' '+sum[k].ml+'ml':''}</span>`).join('');
+  $('sum').innerHTML=['milk','breast','ebm','pump','pee','poo'].filter(k=>sum[k]).map(k=>`<span>${T[k].ic} <b>${sum[k].n}</b>${sum[k].ml?' '+sum[k].ml+'ml':''}</span>`).join('');
   newId=null;
 }
 function render(){renderPad();renderDay()}
 
 function add(t){
   const d=T[t], r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,ts:Date.now()};
-  if(d.ml){const l=lastOf(x=>x.t===t&&x.ml);r.ml=l?l.ml:(t==='milk'?80:60)}
+  if(d.ml){const l=lastOf(x=>x.t===t&&x.ml);r.ml=l?l.ml:(t==='pump'?60:t==='ebm'?60:80)}
   recs.push(r);last={k:'add',id:r.id};touch(r);view=dayKey(r.ts);newId=r.id;render();$('list').scrollTop=0;
   if(navigator.vibrate)try{navigator.vibrate(12)}catch(e){}
   if(d.ml)openSheet(r.id);else toast(d.nm+' '+hm(r.ts));
