@@ -135,6 +135,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .join input.bad{border-color:var(--danger)}
 .join button{border:1px solid var(--line);border-radius:16px;font-size:16px;font-weight:700}
 .code{font-size:28px;font-weight:700;text-align:center;letter-spacing:.08em;padding:10px 0 2px;font-variant-numeric:tabular-nums;-webkit-user-select:text;user-select:text}
+.refer{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-top:1px solid var(--line);margin:4px -16px 0;color:var(--accent);font-size:15px;font-weight:700}
 .fid{display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;color:var(--sub)} .fid b{font-size:28px;letter-spacing:.1em}
 .st{text-align:center;font-size:13px;color:var(--sub);min-height:16px}
 
@@ -241,6 +242,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
       <div class="st" id="shSt"></div>
       <button class="del" id="shStop">共有をやめる</button>
     </div>
+    <button class="refer" id="shRefer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>ほかの家庭にこのアプリを紹介</button>
   </div>
 </div>
 <div id="timer">
@@ -574,7 +576,7 @@ function status(){
 }
 function renderShare(){
   $('share').classList.toggle('on',!!fam);
-  $('shSend').textContent='家族を招待';status();
+  $('shSend').textContent='家族を招待';$('shRefer').lastChild.textContent='ほかの家庭にこのアプリを紹介';status();
 }
 async function startFam(code){
   disconnect();lsDel(SK+'since');lsDel(SK+'latest');recs.forEach(r=>delete r.s);save();
@@ -588,6 +590,11 @@ $('shSend').onclick=async()=>{
   const url=inviteUrl();
   try{if(navigator.share){await navigator.share({title:'ベビーログ',text:'ベビーログで記録を共有しよう',url});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(url);$('shSend').textContent='リンクをコピーしました'}catch(e){}
+};
+$('shRefer').onclick=async()=>{
+  const url=location.origin+location.pathname;
+  try{if(navigator.share){await navigator.share({title:'ベビーログ',text:'授乳やおむつを1タップで記録できる、広告なしの無料アプリ。夫婦で共有もできます',url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);$('shRefer').lastChild.textContent='リンクをコピーしました'}catch(e){}
 };
 $('shStop').onclick=()=>{disconnect();fam=null;lsDel(SK+'code');lsDel(SK+'since');lsDel(SK+'latest');recs.forEach(r=>delete r.s);save();renderShare()};
 
