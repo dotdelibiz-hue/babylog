@@ -118,6 +118,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .chips button{height:46px;border:1px solid var(--line);border-radius:14px;font-size:16px;font-variant-numeric:tabular-nums}
 .chips button.on{background:var(--pink);border-color:var(--pink);color:var(--on);font-weight:700}
 .del{align-self:center;color:var(--danger);font-size:15px;padding:8px 18px}
+.imp{color:var(--sub)}
 
 /* 共有シート */
 #share.on .onv{display:flex;flex-direction:column;gap:10px} #share .onv{display:none}
@@ -203,6 +204,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
   <div class="veil" id="shVeil"></div>
   <div class="sheet" role="dialog" aria-modal="true">
     <button class="big" id="shSend">家族を招待</button>
+    <button class="del imp" id="shImport">コピーした記録を取り込む</button>
     <div class="onv">
       <div class="st" id="shSt"></div>
       <button class="del" id="shStop">共有をやめる</button>
@@ -462,14 +464,18 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=D
   view=dayKey(Date.now());render();connect()});
 window.addEventListener('online',connect);
 /* 記録の取り込みリンク ?add=YYYYMMDD.HHMMc[数]_... (c: m粉ミルク b母乳(分) e搾母乳 u搾乳 p おしっこ o うんち) */
-{const q=new URLSearchParams(location.search).get('add'),C={m:'milk',b:'breast',e:'ebm',u:'pump',p:'pee',o:'poo'};
-  const mt=q&&q.match(/^(\d{4})(\d\d)(\d\d)\.(.+)$/);
-  if(mt){let n=0;mt[4].split('_').forEach((it,i)=>{const x=it.match(/^(\d\d)(\d\d)([mbeupo])(\d+)?$/);if(!x)return;
+function importAdd(q){const C={m:'milk',b:'breast',e:'ebm',u:'pump',p:'pee',o:'poo'};
+  const mt=q&&q.match(/^(\d{4})(\d\d)(\d\d)\.(.+)$/);if(!mt)return -1;let n=0;
+  mt[4].split('_').forEach((it,i)=>{const x=it.match(/^(\d\d)(\d\d)([mbeupo])(\d+)?$/);if(!x)return;
     const t=C[x[3]],ts=new Date(+mt[1],+mt[2]-1,+mt[3],+x[1],+x[2]).getTime(),id=('i'+mt[1]+mt[2]+mt[3]+x[1]+x[2]+x[3]+i).slice(0,24);
     if(recs.some(r=>r.id===id))return;const r={id,t,ts};if(x[4]){if(T[t].mins)r.min=+x[4];else r.ml=+x[4]}
     recs.push(r);touch(r);n++});
-  try{history.replaceState(null,'',location.pathname)}catch(e){}
-  view=dayKey(new Date(+mt[1],+mt[2]-1,+mt[3]).getTime());$('rec').classList.remove('open');render();toast(n?n+'件の記録を取り込みました':'取り込み済みです',1)}}
+  view=dayKey(new Date(+mt[1],+mt[2]-1,+mt[3]).getTime());$('rec').classList.remove('open');render();
+  toast(n?n+'件の記録を取り込みました':'取り込み済みです',1);return n}
+{const q=new URLSearchParams(location.search).get('add');if(q){importAdd(q);try{history.replaceState(null,'',location.pathname)}catch(e){}}}
+$('shImport').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){}
+  const m=(t||'').match(/[?&]add=([0-9A-Za-z._]+)/);$('share').classList.remove('open');
+  if(!m||importAdd(m[1])<0)toast('コピーした取り込みリンクが見つかりません',1)};
 {const k=normCode(new URLSearchParams(location.search).get('k')),c=lsGet(SK+'code',null);
   if(k.length===12&&k!==c)startFam(k).then(()=>{$('rec').classList.remove('open');toast('家族の記録と共有しました',1)});
   else if(c)setFam(c).then(()=>{connect();status()})}
