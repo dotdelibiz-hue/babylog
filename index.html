@@ -185,6 +185,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
   background:var(--ink);color:var(--card);border-radius:999px;padding:6px 6px 6px 18px;display:flex;align-items:center;gap:12px;
   font-size:15px;white-space:nowrap;transition:transform .2s,opacity .2s;box-shadow:0 6px 20px rgb(0 0 0/.25);font-variant-numeric:tabular-nums}
 .toast.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+#toastTx{white-space:normal;max-width:72vw}
 .toast button{background:var(--card);color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px}
 </style>
 </head>
@@ -666,7 +667,9 @@ $('ocAdd').onclick=()=>{let n=0;
     const r={id,t:x.t,ts:x.ts};if(x.ml)r.ml=x.ml;if(x.min){r.min=x.min;if(x.side)r[x.side+'m']=x.min}recs.push(r);touch(r);n++}
   $('ocr').classList.remove('open');view=dayKey(ocrItems[0].ts);render();toast(n+'件の記録を追加しました',1)};
 {const k=normCode(new URLSearchParams(location.search).get('k')),c=lsGet(SK+'code',null);
-  if(k.length===12&&k!==c)startFam(k).then(()=>{$('rec').classList.remove('open');toast('家族の記録と共有しました',1)});
+  if(k.length===12&&k!==c)startFam(k).then(()=>{$('rec').classList.remove('open');
+    const app=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+    toast(app?'家族の記録と共有しました':'このブラウザで共有しました。ホーム画面のアプリで使うときは、リンクをコピーしてアプリの「コピーしたリンクを読み込む」へ',1,!app)});
   else if(c)setFam(c).then(()=>{connect();status()})}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
