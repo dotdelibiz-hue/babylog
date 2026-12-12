@@ -3,66 +3,55 @@
 <head>
 <meta charset="utf-8">
 <title>ベビーログ</title>
+<meta name="claude:search" content="赤ちゃんの授乳・搾乳・おしっこ・うんちを1タップで時刻記録するシンプルなアプリ。開くと記録ボタンが並び、閉じると日ごとの記録一覧が見られる。ピンクの見た目で、家族でコードを使って記録を共有できる。育児記録アプリ、ベビーログ。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#f4f7f6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#101615" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#dd7d87">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ベビーログ">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-/* layout: 上=記録ボタン6つ / 下=その日の記録（新しい順）。夜間授乳のため暗色は自動 */
+/* layout: 起動時=全面ピンクの記録画面（✕で閉じる）/ 通常=ピンクのヘッダー＋白い日別一覧＋右下の＋ */
 :root{
-  --bg:#f4f7f6; --card:#ffffff; --ink:#16211f; --sub:#6d7c79; --line:#e3eae8; --accent:#0f8a7a; --danger:#c8452f;
+  --pink:#dd7d87; --pink-d:#c9646f; --on:#ffffff;
+  --bg:#f4f4f4; --card:#ffffff; --ink:#3a2e30; --sub:#8a7d7f; --line:#ece6e7; --accent:#d4606c; --danger:#c8452f;
   --font:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#101615; --card:#1a2321; --ink:#e9f0ee; --sub:#8b9a97; --line:#27322f; --accent:#4cc4b2; --danger:#ef7a64;
+  --bg:#141112; --card:#1e191a; --ink:#f1e9ea; --sub:#a39597; --line:#2e2628; --accent:#ee8f99; --danger:#ef7a64;
   color-scheme:dark;
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font-family:var(--font);display:flex;flex-direction:column;
-  padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+body{background:var(--card);color:var(--ink);font-family:var(--font);display:flex;flex-direction:column;
   -webkit-user-select:none;user-select:none;overscroll-behavior:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-/* 日付 */
-.day{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:6px 8px 2px}
+/* ヘッダー */
+.top{background:var(--pink);color:var(--on);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.day{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;height:56px;padding:0 4px}
 .nav{display:flex;align-items:center;justify-content:center}
+.day button{width:48px;height:44px;font-size:26px;border-radius:12px}
+.day button:disabled{opacity:.3}
+.day #dayLabel{width:auto;padding:0 12px;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.mark{width:34px;height:34px;justify-self:end;margin-right:8px}
 #shareBtn{position:relative;display:grid;place-items:center}
-#shareBtn i{position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;display:none}
-#shareBtn.ok i{display:block;background:var(--accent)} #shareBtn.wait i{display:block;background:#e0a12b}
-.day button{width:48px;height:44px;font-size:22px;color:var(--sub);border-radius:12px}
-.day button:disabled{opacity:.25}
-.day #dayLabel{width:auto;padding:0 14px;font-size:17px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
-
-/* 記録ボタン */
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:8px 16px 12px}
-.pad button{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 4px 10px;
-  display:flex;flex-direction:column;align-items:center;gap:4px;min-height:104px;transition:transform .08s}
-.pad button:active{transform:scale(.94)}
-.pad .ic{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:28px;line-height:1}
-.pad .nm{font-size:15px;font-weight:700}
-.pad .ago{font-size:12px;color:var(--sub);min-height:15px;font-variant-numeric:tabular-nums}
-.t-milk{background:hsl(38 90% 55%/.2)} .t-breast{background:hsl(345 80% 62%/.2)} .t-pump{background:hsl(265 70% 62%/.2)}
-.t-ebm{background:hsl(320 60% 70%/.24)}
-.t-pee{background:hsl(205 85% 55%/.2)} .t-poo{background:hsl(28 60% 42%/.24)} .t-sleep,.t-wake{background:hsl(232 65% 60%/.22)}
-.t-wake{background:hsl(48 95% 55%/.26)}
+#shareBtn i{position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;display:none;border:1.5px solid var(--pink)}
+#shareBtn.ok i{display:block;background:#fff} #shareBtn.wait i{display:block;background:#ffd36b}
 
 /* 集計 */
-.sum{display:flex;flex-wrap:wrap;gap:6px 14px;padding:2px 20px 10px;font-size:14px;color:var(--sub);min-height:30px;font-variant-numeric:tabular-nums}
+.sum{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 20px;font-size:14px;color:var(--sub);min-height:40px;align-items:center;
+  border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;background:var(--card)}
 .sum b{color:var(--ink);font-weight:700}
 
-/* 記録一覧 */
-.list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--card);border-top:1px solid var(--line);
-  border-radius:22px 22px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+/* 一覧 */
+.list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--card);padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .row{display:grid;grid-template-columns:76px 44px 1fr auto;align-items:center;gap:10px;width:100%;text-align:left;
   padding:11px 20px;border-bottom:1px solid var(--line);min-height:64px}
 .row:active{background:var(--bg)}
@@ -71,30 +60,54 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .row .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:23px;line-height:1}
 .row .nm{font-size:19px}
 .row .ml{font-size:19px;color:var(--accent);font-variant-numeric:tabular-nums}
-.new{animation:pop .5s ease-out}
-@keyframes pop{from{background:hsl(170 70% 45%/.22)}to{background:transparent}}
+.new{animation:pop .6s ease-out}
+@keyframes pop{from{background:hsl(353 60% 68%/.25)}to{background:transparent}}
+.t-milk{background:hsl(38 90% 55%/.2)} .t-breast{background:hsl(345 80% 62%/.2)} .t-ebm{background:hsl(320 60% 70%/.24)} .t-pump{background:hsl(265 70% 62%/.2)}
+.t-pee{background:hsl(205 85% 55%/.2)} .t-poo{background:hsl(28 60% 42%/.24)} .t-sleep{background:hsl(232 65% 60%/.22)} .t-wake{background:hsl(48 95% 55%/.26)}
 
-/* 編集シート */
+/* ＋ボタン */
+#fab{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));width:68px;height:68px;border-radius:50%;
+  background:var(--pink);color:var(--on);display:grid;place-items:center;box-shadow:0 6px 18px hsl(353 50% 40%/.35)}
+#fab:active{transform:scale(.94)}
+
+/* 記録画面 */
+#rec{position:fixed;inset:0;background:var(--pink);display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  transform:translateY(100%);transition:transform .24s cubic-bezier(.2,.8,.2,1);visibility:hidden}
+#rec.open{transform:none;visibility:visible}
+.rh{display:flex;align-items:center;justify-content:space-between;height:60px;padding:0 8px 0 20px;color:var(--on)}
+.brand{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:700;letter-spacing:.04em}
+.brand svg{width:30px;height:30px}
+#recX{width:52px;height:52px;display:grid;place-items:center;border-radius:50%}
+.pad{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:12px;padding:8px 16px 20px;max-height:640px}
+.pad button{background:var(--card);border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  transition:transform .08s;box-shadow:0 2px 0 hsl(353 40% 40%/.12)}
+.pad button:active{transform:scale(.95)}
+.pad .ic{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:34px;line-height:1}
+.pad .nm{font-size:18px;font-weight:700}
+.pad .ago{font-size:13px;color:var(--sub);min-height:16px;font-variant-numeric:tabular-nums}
+
+/* シート共通 */
 .veil{position:fixed;inset:0;background:rgb(0 0 0/.38);opacity:0;pointer-events:none;transition:opacity .18s}
 .sheet{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-radius:24px 24px 0 0;
   padding:14px 16px calc(16px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .22s cubic-bezier(.2,.8,.2,1);
   display:flex;flex-direction:column;gap:14px;box-shadow:0 -8px 30px rgb(0 0 0/.18)}
-.open .veil{opacity:1;pointer-events:auto} .open .sheet{transform:none}
+.open>.veil{opacity:1;pointer-events:auto} .open>.sheet{transform:none}
 .sheet .hd{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700}
 .sheet .hd .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:21px}
-.sheet .hd .ok{margin-left:auto;background:var(--accent);color:var(--card);font-size:16px;font-weight:700;padding:10px 22px;border-radius:999px}
+.sheet .hd .ok{margin-left:auto;background:var(--pink);color:var(--on);font-size:16px;font-weight:700;padding:10px 22px;border-radius:999px}
 .when{display:grid;grid-template-columns:60px minmax(0,1fr) 60px;gap:8px;align-items:center}
 .when button{height:48px;border:1px solid var(--line);border-radius:14px;font-size:14px;color:var(--sub)}
 .when input{height:48px;width:100%;min-width:0;-webkit-appearance:none;appearance:none;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);
   font:inherit;font-size:17px;text-align:center;padding:0 6px;font-variant-numeric:tabular-nums}
 .chips{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .chips button{height:46px;border:1px solid var(--line);border-radius:14px;font-size:16px;font-variant-numeric:tabular-nums}
-.chips button.on{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:700}
+.chips button.on{background:var(--pink);border-color:var(--pink);color:var(--on);font-weight:700}
 .del{align-self:center;color:var(--danger);font-size:15px;padding:8px 18px}
 
 /* 共有シート */
 #share .off,#share.on .onv{display:flex;flex-direction:column;gap:14px} #share.on .off,#share .onv{display:none}
-.big{height:54px;border-radius:16px;background:var(--accent);color:var(--card);font-size:17px;font-weight:700}
+.big{height:54px;border-radius:16px;background:var(--pink);color:var(--on);font-size:17px;font-weight:700}
 .join{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px}
 .join input{height:54px;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);font:inherit;font-size:18px;
   text-align:center;letter-spacing:.06em;text-transform:uppercase;min-width:0;-webkit-user-select:text;user-select:text}
@@ -103,23 +116,51 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .code{font-size:28px;font-weight:700;text-align:center;letter-spacing:.08em;padding:10px 0 2px;font-variant-numeric:tabular-nums;-webkit-user-select:text;user-select:text}
 .st{text-align:center;font-size:13px;color:var(--sub);min-height:16px}
 
-/* 取消トースト */
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,160%);
-  background:var(--ink);color:var(--bg);border-radius:999px;padding:6px 6px 6px 18px;display:flex;align-items:center;gap:12px;
-  font-size:15px;white-space:nowrap;transition:transform .2s;box-shadow:0 6px 20px rgb(0 0 0/.25);font-variant-numeric:tabular-nums}
-.toast.show{transform:translate(-50%,0)}
-.toast button{background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px}
+/* 取消 */
+.toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;pointer-events:none;
+  background:var(--ink);color:var(--card);border-radius:999px;padding:6px 6px 6px 18px;display:flex;align-items:center;gap:12px;
+  font-size:15px;white-space:nowrap;transition:transform .2s,opacity .2s;box-shadow:0 6px 20px rgb(0 0 0/.25);font-variant-numeric:tabular-nums}
+.toast.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.toast button{background:var(--card);color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px}
 </style>
 </head>
 <body>
-<div class="day">
-  <button id="shareBtn" aria-label="共有"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 13.5c2.4 0 4 1.7 4 4"/></svg><i></i></button>
-  <div class="nav"><button id="prev" aria-label="前の日">‹</button><button id="dayLabel"></button><button id="next" aria-label="次の日">›</button></div>
-  <span></span>
+<div class="top">
+  <div class="day">
+    <button id="shareBtn" aria-label="共有"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 13.5c2.4 0 4 1.7 4 4"/></svg><i></i></button>
+    <div class="nav"><button id="prev" aria-label="前の日">‹</button><button id="dayLabel"></button><button id="next" aria-label="次の日">›</button></div>
+    <svg class="mark" viewBox="0 0 100 100" aria-hidden="true">  
+  <circle cx="50" cy="52" r="35" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="180 40" transform="rotate(-60 50 52)"/>
+  <circle cx="50" cy="17" r="3.2" fill="#fff"/>
+  <ellipse cx="50" cy="33" rx="5.2" ry="6.4" fill="#fff"/>
+  <rect x="40" y="37" width="20" height="7" rx="2.5" fill="#fff"/>
+  <rect x="37" y="45" width="26" height="31" rx="8" fill="#fff"/>
+  <rect x="43" y="52" width="9" height="2.6" rx="1.3" fill="var(--pink)"/>
+  <rect x="43" y="59" width="9" height="2.6" rx="1.3" fill="var(--pink)"/>
+  <rect x="43" y="66" width="9" height="2.6" rx="1.3" fill="var(--pink)"/>
+</svg>
+  </div>
 </div>
-<div class="pad" id="pad"></div>
 <div class="sum" id="sum"></div>
 <div class="list" id="list"></div>
+<button id="fab" aria-label="記録する"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<div id="rec" role="dialog" aria-modal="true" aria-label="記録">
+  <div class="rh">
+    <div class="brand"><svg viewBox="0 0 100 100" aria-hidden="true">  
+  <circle cx="50" cy="52" r="35" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="180 40" transform="rotate(-60 50 52)"/>
+  <circle cx="50" cy="17" r="3.2" fill="#fff"/>
+  <ellipse cx="50" cy="33" rx="5.2" ry="6.4" fill="#fff"/>
+  <rect x="40" y="37" width="20" height="7" rx="2.5" fill="#fff"/>
+  <rect x="37" y="45" width="26" height="31" rx="8" fill="#fff"/>
+  <rect x="43" y="52" width="9" height="2.6" rx="1.3" fill="var(--pink)"/>
+  <rect x="43" y="59" width="9" height="2.6" rx="1.3" fill="var(--pink)"/>
+  <rect x="43" y="66" width="9" height="2.6" rx="1.3" fill="var(--pink)"/>
+</svg>ベビーログ</div>
+    <button id="recX" aria-label="閉じる"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="pad" id="pad"></div>
+</div>
 
 <div id="modal">
   <div class="veil" id="veil"></div>
@@ -150,7 +191,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
   </div>
 </div>
 <div class="toast" id="toast"><span id="toastTx"></span><button id="undo">取消</button></div>
-
 <script src="nc.js"></script>
 <script>
 const KEY='babylog.v1',SK='babylog.sync.';
@@ -213,7 +253,7 @@ function render(){renderPad();renderDay()}
 function add(t){
   const d=T[t], r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,ts:Date.now()};
   if(d.ml){const l=lastOf(x=>x.t===t&&x.ml);r.ml=l?l.ml:(t==='pump'?60:t==='ebm'?60:80)}
-  recs.push(r);last={k:'add',id:r.id};touch(r);view=dayKey(r.ts);newId=r.id;render();$('list').scrollTop=0;
+  recs.push(r);last={k:'add',id:r.id};touch(r);view=dayKey(r.ts);newId=r.id;closeRec();render();$('list').scrollTop=0;
   if(navigator.vibrate)try{navigator.vibrate(12)}catch(e){}
   if(d.ml)openSheet(r.id);else toast(d.nm+' '+hm(r.ts));
 }
@@ -241,6 +281,9 @@ $('chips').onclick=e=>{const b=e.target.closest('button');const r=cur();if(!b||!
 $('sDel').onclick=()=>{const r=cur();if(!r)return;r.x=1;last={k:'del',id:r.id};touch(r);closeSheet();render();toast('削除')};
 $('sOk').onclick=closeSheet;$('veil').onclick=closeSheet;
 
+function openRec(){renderPad();$('rec').classList.add('open')}
+function closeRec(){$('rec').classList.remove('open')}
+$('recX').onclick=closeRec;$('fab').onclick=()=>{$('toast').classList.remove('show');openRec()};
 $('pad').onclick=e=>{const b=e.target.closest('button');if(b)add(b.dataset.t)};
 $('list').onclick=e=>{const b=e.target.closest('.row');if(b)openSheet(b.dataset.id)};
 function shift(n){const d=new Date(view+'T12:00');d.setDate(d.getDate()+n);const k=dayKey(d.getTime());if(k<=dayKey(Date.now())){view=k;renderDay()}}
@@ -352,10 +395,13 @@ $('shSend').onclick=async()=>{
 };
 $('shStop').onclick=()=>{disconnect();fam=null;lsDel(SK+'code');lsDel(SK+'since');lsDel(SK+'latest');recs.forEach(r=>delete r.s);save();renderShare()};
 
-load();render();
+load();render();openRec();
 setInterval(renderPad,30000);
 setInterval(()=>{if(fam&&!document.hidden){connect();if(recs.some(dirty))schedulePublish()}},10000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){view=dayKey(Date.now());render();connect()}});
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}
+  if(Date.now()-hiddenAt>300000&&!$('modal').classList.contains('open')&&!$('share').classList.contains('open'))openRec();
+  view=dayKey(Date.now());render();connect()});
 window.addEventListener('online',connect);
 {const c=lsGet(SK+'code',null);if(c)setFam(c).then(()=>{connect();status()})}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
