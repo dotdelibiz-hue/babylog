@@ -178,6 +178,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .oc{max-height:86%;}
 .ocl{overflow-y:auto;margin:0 -16px;border-top:1px solid var(--line)}
 .oi{display:grid;grid-template-columns:62px 36px 1fr auto;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 20px;border-bottom:1px solid var(--line)}
+.od{position:sticky;top:0;background:var(--bg);padding:6px 20px;font-size:14px;font-weight:700;color:var(--sub);border-bottom:1px solid var(--line)}
 .oi .tm{font-size:19px;text-align:right;font-variant-numeric:tabular-nums}
 .oi .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:19px}
 .oi .nm{font-size:17px} .oi .ml{font-size:16px;color:var(--accent);text-align:right;font-variant-numeric:tabular-nums}
@@ -280,7 +281,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
   <div class="veil" id="shVeil"></div>
   <div class="sheet" role="dialog" aria-modal="true">
     <button class="big" id="shSend">家族を招待</button>
-    <button class="del imp" id="shImport">コピーしたリンクを読み込む</button>
+    <button class="del imp" id="shImport">コピーしたリンクや記録を読み込む</button>
     <div class="onv">
       <div class="fid"><span>家族ID</span><b id="shFid"></b></div>
       <div class="st" id="shSt"></div>
@@ -806,7 +807,10 @@ async function readClip(){let t='';try{t=await navigator.clipboard.readText()}ca
   t=t||'';const k=t.match(/[?&]k=([0-9A-Za-z]+)/),m=t.match(/[?&]add=([0-9A-Za-z._]+)/);$('share').classList.remove('open');
   if(k&&normCode(k[1]).length===12){const c=normCode(k[1]);if(fam&&fam.code===c){toast('すでに共有しています',1);return}
     await startFam(c);$('share').classList.remove('open');toast('家族の記録と共有しました',1);return}
-  if(!m||importAdd(m[1])<0)toast('コピーしたリンクが見つかりません',1)}
+  if(m&&importAdd(m[1])>=0)return;
+  if(/\d{1,2}[:：]\d\d/.test(t)){const sh=BabyOCR.parseShot(t),v=new Date(view+'T00:00');
+    if(showOcr(BabyOCR.mergeShots([sh],[v.getFullYear(),v.getMonth()+1,v.getDate()],birthArr()),true))return}
+  toast('コピーしたリンクや記録が見つかりません',1)}
 $('shImport').onclick=readClip;
 
 /* スクショから読み込み（端末内で文字を読み取る。画像はどこにも送らない） */
@@ -820,36 +824,56 @@ async function getWorker(){
 }
 async function loadImg(file){const url=URL.createObjectURL(file);
   try{return await new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=url})}finally{setTimeout(()=>URL.revokeObjectURL(url),1000)}}
-function shotCanvas(img,scale){
-  {const w=img.naturalWidth,h=img.naturalHeight,x0=Math.round(w*0.11),cw=w-x0,c=document.createElement('canvas');c.width=Math.round(cw*scale);c.height=Math.round(h*scale);
+/* ピヨログの1日画面は左にピンクの時間の欄があるので、その時だけ左を切る */
+function birthArr(){const b=birthTs();if(b===null)return null;const d=new Date(b);return [d.getFullYear(),d.getMonth()+1,d.getDate()]}
+function hasSidebar(img){if(img._sb!==undefined)return img._sb;const c=document.createElement('canvas');c.width=40;c.height=80;const x=c.getContext('2d');
+  x.drawImage(img,img.naturalWidth*0.01,img.naturalHeight*0.3,img.naturalWidth*0.07,img.naturalHeight*0.4,0,0,40,80);
+  const a=x.getImageData(0,0,40,80).data;let r=0,g=0,n=0;for(let i=0;i<a.length;i+=4){r+=a[i];g+=a[i+1];n++}
+  return img._sb=(r/n>150&&r/n-g/n>25)}
+function shotCanvas(img,scale,mode){
+  {const w=img.naturalWidth,h=img.naturalHeight,x0=hasSidebar(img)?Math.round(w*0.11):0,cw=w-x0,c=document.createElement('canvas');c.width=Math.round(cw*scale);c.height=Math.round(h*scale);
     const ctx=c.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(img,x0,0,cw,h,0,0,c.width,c.height);
     const d=ctx.getImageData(0,0,c.width,c.height),a=d.data;let lo=255,hi=0;
     for(let i=0;i<a.length;i+=4){const v=(a[i]*299+a[i+1]*587+a[i+2]*114)/1000;a[i]=v;if(v<lo)lo=v;if(v>hi)hi=v}
-    const k=255/Math.max(1,hi-lo);for(let i=0;i<a.length;i+=4){const v=(a[i]-lo)*k;a[i]=a[i+1]=a[i+2]=v}
+    if(mode==='adapt'){/* まわりより暗い所だけを黒にする（色つきの吹き出し・背景・薄い色の文字でも読めるように） */
+      const W=c.width,H=c.height,I=new Float64Array((W+1)*(H+1)),r=Math.max(8,Math.round(W/60));
+      for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){row+=a[(y*W+x)*4];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+row}}
+      for(let y=0;y<H;y++){const y0=Math.max(0,y-r),y1=Math.min(H,y+r+1);for(let x=0;x<W;x++){const x0=Math.max(0,x-r),x1=Math.min(W,x+r+1);
+        const m=(I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0])/((y1-y0)*(x1-x0)),i=(y*W+x)*4,v=a[i]<m-18?0:255;a[i+1]=v}}
+      for(let i=0;i<a.length;i+=4){const v=a[i+1];a[i]=a[i+2]=v}}
+    else{const k=255/Math.max(1,hi-lo);for(let i=0;i<a.length;i+=4){const v=(a[i]-lo)*k;a[i]=a[i+1]=a[i+2]=v}}
     ctx.putImageData(d,0,0);return c}
 }
 $('shotIn').onchange=async e=>{
   const files=[...e.target.files];e.target.value='';if(!files.length)return;closeRec();
   try{
     toast('読み取り中…',1,1);const w=await getWorker(),shots=[];
-    const PASSES=[[1,'6'],[1,'3'],[0.66,'6']];
+    const PASSES=[[1,'6','adapt'],[1,'3','stretch'],[0.66,'6','adapt']],all=[];
     for(let i=0;i<files.length;i++){const img=await loadImg(files[i]),passes=[];
       for(let j=0;j<PASSES.length;j++){toast('読み取り中… '+Math.round((i*PASSES.length+j)/(files.length*PASSES.length)*100)+'%',1,1);
-        await w.setParameters({tessedit_pageseg_mode:PASSES[j][1]});const {data}=await w.recognize(shotCanvas(img,PASSES[j][0]));passes.push(BabyOCR.parseShot(data.text))}
-      shots.push(BabyOCR.combinePasses(passes))}
+        await w.setParameters({tessedit_pageseg_mode:PASSES[j][1]});const {data}=await w.recognize(shotCanvas(img,PASSES[j][0],PASSES[j][2]));passes.push(BabyOCR.parseShot(data.text))}
+      all.push(passes)}
+    const birth=birthArr()||BabyOCR.deriveBirth(all.flat());
+    for(const passes of all)shots.push(BabyOCR.combinePasses(passes,birth));
     const v=new Date(view+'T00:00'),dv=[v.getFullYear(),v.getMonth()+1,v.getDate()];
-    shots.forEach(s=>{if(!s.date)s.date=dv});
-    ocrItems=BabyOCR.mergeShots(shots).map(x=>{const ts=new Date(x.date[0],x.date[1]-1,x.date[2],x.h,x.m).getTime();
-      const dup=live().some(r=>r.t===x.t&&Math.abs(r.ts-ts)<60000);return Object.assign(x,{ts,on:!dup,dup})});
-    $('toast').classList.remove('show');
-    if(!ocrItems.length){toast('記録が見つかりませんでした',1);return}
-    renderOcr();$('ocr').classList.add('open');
+    $('toast').classList.remove('show');showOcr(BabyOCR.mergeShots(shots,dv,birth));
   }catch(err){toast('読み取れませんでした。通信を確認してもう一度',1)}
 };
+/* 1回しか読めなかった行の扱い：ほかの日に同じ行があれば日付の読み違いとして外し、近くに同じ種類の確かな行があれば「不確か」にする */
+function tidyOcr(items){
+  const T0=x=>new Date(x.date[0],x.date[1]-1,x.date[2],x.h,x.m).getTime(),sure=items.filter(x=>x.n===undefined||x.n>=2);
+  return items.filter(x=>!(x.n===1&&sure.some(y=>String(y.date)!==String(x.date)&&y.h===x.h&&y.m===x.m&&y.t===x.t)))
+    .map(x=>{if(x.n===1){const t=T0(x);x.weak=sure.some(y=>y!==x&&String(y.date)===String(x.date)&&((y.t===x.t&&Math.abs(T0(y)-t)<=3600000)||(y.h===x.h&&y.m===x.m&&y.t!==x.t)))}return x})}
+function showOcr(items,quiet){
+  items=tidyOcr(items);
+  ocrItems=items.map(x=>{const ts=new Date(x.date[0],x.date[1]-1,x.date[2],x.h,x.m).getTime();
+    const dup=live().some(r=>r.t===x.t&&Math.abs(r.ts-ts)<60000),weak=!!x.weak;return Object.assign(x,{ts,on:!dup&&!weak,dup,weak})});
+  if(!ocrItems.length){if(!quiet)toast('記録が見つかりませんでした',1);return false}
+  renderOcr();$('ocr').classList.add('open');return true}
 function renderOcr(){
-  const d=ocrItems[0].date,n=ocrItems.filter(x=>x.on).length;
-  $('ocDay').textContent=d[1]+'/'+d[2]+'の記録';
-  $('ocList').innerHTML=ocrItems.map((x,i)=>{const T0=T[x.t];return `<button class="oi${x.on?'':' off'}" data-i="${i}"><span class="tm">${x.h}:${p2(x.m)}</span><span class="ic t-${x.t}">${T0.ic}</span><span class="nm">${T0.nm}</span><span class="ml">${x.ml?x.ml+'ml':x.min?(x.side?SIDE[x.side]:'')+x.min+'分':''}${x.dup?'<small>登録済み</small>':''}</span></button>`}).join('');
+  const d=ocrItems[0].date,e=ocrItems[ocrItems.length-1].date,n=ocrItems.filter(x=>x.on).length,multi=String(d)!==String(e);
+  $('ocDay').textContent=d[1]+'/'+d[2]+(multi?'〜'+e[1]+'/'+e[2]:'')+'の記録';let pd=null;
+  $('ocList').innerHTML=ocrItems.map((x,i)=>{const T0=T[x.t],hd=multi&&String(x.date)!==String(pd)?`<div class="od">${x.date[1]}/${x.date[2]}</div>`:'';pd=x.date;return hd+`<button class="oi${x.on?'':' off'}" data-i="${i}"><span class="tm">${x.h}:${p2(x.m)}</span><span class="ic t-${x.t}">${T0.ic}</span><span class="nm">${T0.nm}</span><span class="ml">${x.ml?x.ml+'ml':(x.rm||x.lm)?bmText(x):x.min?x.min+'分':''}${x.dup?'<small>登録済み</small>':x.weak?'<small>読み取りが不確か</small>':''}</span></button>`}).join('');
   $('ocAdd').textContent=n?n+'件を追加':'追加するものがありません';$('ocAdd').disabled=!n;
 }
 $('ocList').onclick=e=>{const b=e.target.closest('.oi');if(!b)return;const x=ocrItems[+b.dataset.i];x.on=!x.on;renderOcr()};
@@ -857,7 +881,7 @@ $('ocCancel').onclick=$('ocVeil').onclick=()=>$('ocr').classList.remove('open');
 $('ocAdd').onclick=()=>{let n=0;
   for(const x of ocrItems){if(!x.on)continue;const id=('o'+x.date.join('')+p2(x.h)+p2(x.m)+OCRC[x.t]+(x.ml||x.min||'')).slice(0,24);
     if(recs.some(r=>r.id===id&&!r.x))continue;const old=recs.find(r=>r.id===id);if(old)recs.splice(recs.indexOf(old),1);
-    const r={id,t:x.t,ts:x.ts};if(x.ml)r.ml=x.ml;if(x.min){r.min=x.min;if(x.side)r[x.side+'m']=x.min}recs.push(r);touch(r);n++}
+    const r={id,t:x.t,ts:x.ts};if(x.ml)r.ml=x.ml;if(x.min)r.min=x.min;if(x.rm)r.rm=x.rm;if(x.lm)r.lm=x.lm;recs.push(r);touch(r);n++}
   $('ocr').classList.remove('open');view=dayKey(ocrItems[0].ts);render();toast(n+'件の記録を追加しました',1)};
 {const k=normCode(new URLSearchParams(location.search).get('k')),c=lsGet(SK+'code',null);
   if(k.length===12&&k!==c)startFam(k).then(()=>{$('rec').classList.remove('open');
